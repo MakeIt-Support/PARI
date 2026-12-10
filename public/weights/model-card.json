@@ -1,0 +1,159 @@
+{
+  "name": "PARI Base",
+  "id": "pari-base-v2",
+  "version": "v2",
+  "architecture": "decoder-only Transformer \u00b7 RoPE \u00b7 multi-head causal self-attention \u00b7 LayerNorm \u00b7 tied embeddings",
+  "weights_file": "pari-base-v2.onnx",
+  "tokenizer_file": "tokenizer.json",
+  "weights_bytes": 10244337,
+  "weights_sha256": "9a5ee7cb6a05041bd0a18c7dc0a62010df50c984671c09696afc1b762668fd77",
+  "quantization": "int8 dynamic (MatMul/MatMulInteger)",
+  "parameters": 8691840,
+  "vocab_size": 4096,
+  "context_window": 256,
+  "config": {
+    "vocab_size": 4096,
+    "d_model": 320,
+    "n_layers": 6,
+    "n_heads": 8,
+    "d_ff": 1280,
+    "max_seq_len": 256,
+    "rope_theta": 10000.0,
+    "norm_eps": 1e-05,
+    "tie_embeddings": true
+  },
+  "training": {
+    "status": "trained",
+    "steps": 1600,
+    "max_steps": 1700,
+    "tokens_seen": 6963200,
+    "train_loss": 3.3482,
+    "val_loss": 3.37707,
+    "val_perplexity": 29.285,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0008,
+    "batch_size": 16,
+    "grad_accum_steps": 1,
+    "warmup_steps": 80,
+    "tokens_per_step": 4096,
+    "context": 256,
+    "hardware": "CPU (2 vCPU cloud sandbox), PyTorch CPU",
+    "init": "random (no pretrained weights)",
+    "dataset_provenance": "training/data/tokens/meta.json",
+    "completed_at": "2026-11-27T14:15:16.968778+00:00",
+    "history": [
+      {
+        "step": 200,
+        "train_loss": 4.6860785484313965,
+        "val_loss": 4.7258375485738116
+      },
+      {
+        "step": 400,
+        "train_loss": 4.06331205368042,
+        "val_loss": 4.221659163633983
+      },
+      {
+        "step": 600,
+        "train_loss": 3.543231248855591,
+        "val_loss": 3.927298665046692
+      },
+      {
+        "step": 800,
+        "train_loss": 3.9666404724121094,
+        "val_loss": 3.7360626657803855
+      },
+      {
+        "step": 1000,
+        "train_loss": 3.4510037899017334,
+        "val_loss": 3.604041854540507
+      },
+      {
+        "step": 1200,
+        "train_loss": 3.5115768909454346,
+        "val_loss": 3.493268291155497
+      },
+      {
+        "step": 1400,
+        "train_loss": 3.5069785118103027,
+        "val_loss": 3.420831084251404
+      },
+      {
+        "step": 1600,
+        "train_loss": 3.489229679107666,
+        "val_loss": 3.377074678738912
+      }
+    ],
+    "data": {
+      "train_tokens": 16636862,
+      "val_tokens": 349556,
+      "sources": [
+        {
+          "id": "tinystories",
+          "license": "CDLA-Sharing-1.0",
+          "domain": "english / narrative / early reading",
+          "docs": 21379,
+          "status": "ready"
+        },
+        {
+          "id": "wikipedia-simple",
+          "license": "CC BY-SA 3.0 / GFDL",
+          "domain": "general knowledge / encyclopaedic",
+          "docs": 2998,
+          "status": "ready"
+        },
+        {
+          "id": "alpaca",
+          "license": "Apache-2.0",
+          "domain": "instruction following / general tasks",
+          "docs": 19246,
+          "status": "ready"
+        },
+        {
+          "id": "dolly-15k",
+          "license": "CC BY-SA 3.0",
+          "domain": "conversational instructions",
+          "docs": 6640,
+          "status": "ready"
+        },
+        {
+          "id": "squad",
+          "license": "CC BY-SA 4.0",
+          "domain": "reading comprehension / QA",
+          "docs": 6658,
+          "status": "ready"
+        },
+        {
+          "id": "gsm8k",
+          "license": "MIT",
+          "domain": "mathematics / word problems",
+          "docs": 6239,
+          "status": "ready"
+        },
+        {
+          "id": "arithmetic-drills",
+          "license": "generated locally (CC0)",
+          "domain": "arithmetic drills / worked decimal arithmetic",
+          "docs": 7939,
+          "status": "ready"
+        }
+      ]
+    }
+  },
+  "knowledge": {
+    "note": "Retrieved documents are supplied as context at inference time. They are not baked into the neural weights."
+  },
+  "honesty": [
+    "All weights here were produced by training the architecture in training/model.py from random initialisation.",
+    "Capabilities are limited by model size and the number of tokens actually processed; the metrics above are measured, not estimated.",
+    "PARI is not comparable to frontier models such as GPT-4, Gemini or Claude."
+  ],
+  "exported_at": "2026-11-28T02:32:50.171636+00:00",
+  "onnx_check": {
+    "verified": true,
+    "max_prefill_error": 0.1737804412841797,
+    "max_step_error": 0.13044261932373047,
+    "top1_agreement": 1.0,
+    "tolerance": 0.75,
+    "verified_against": "PyTorch checkpoint"
+  }
+}

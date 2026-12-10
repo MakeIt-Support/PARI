@@ -1,0 +1,38 @@
+{
+  "model": {
+    "name": "pari-base",
+    "version": "v2",
+    "vocab_size": 4096,
+    "d_model": 320,
+    "n_layers": 6,
+    "n_heads": 8,
+    "d_ff": 1280,
+    "max_seq_len": 256,
+    "rope_theta": 10000.0,
+    "norm_eps": 1e-05,
+    "tie_embeddings": true
+  },
+  "data": {
+    "train_bin": "training/data/tokens/train.bin",
+    "val_bin": "training/data/tokens/val.bin",
+    "meta": "training/data/tokens/meta.json"
+  },
+  "training": {
+    "batch_size": 16,
+    "grad_accum_steps": 1,
+    "max_steps": 1600,
+    "warmup_steps": 60,
+    "learning_rate": 0.0008,
+    "min_lr_ratio": 0.08,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 100,
+    "eval_batches": 16,
+    "checkpoint_interval": 100,
+    "log_interval": 10,
+    "seed": 20261127,
+    "overfit_patience": 6
+  }
+}

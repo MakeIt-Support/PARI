@@ -1,0 +1,11 @@
+{
+  "models": [
+    {
+      "id": "pari-base-v2",
+      "label": "PARI Base v2 · 8.69M parameters · int8",
+      "card": "model-card.json",
+      "weights": "pari-base-v2.onnx",
+      "tokenizer": "tokenizer.json"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "built_at": "2026-11-27T11:19:27.658620+00:00",
+  "sources": [
+    {
+      "id": "wikipedia-simple",
+      "license": "CC BY-SA 3.0 / GFDL",
+      "url": "https://simple.wikipedia.org",
+      "dataset": "https://huggingface.co/datasets/wikimedia/wikipedia",
+      "docs": 3500
+    }
+  ],
+  "docs": 3500,
+  "chunks": 3500,
+  "shards": [
+    "docs-000.json",
+    "docs-001.json",
+    "docs-002.json",
+    "docs-003.json"
+  ],
+  "note": "Retrieval context only. These passages are never described as neural training data and are not merged into PARI's weights."
+}

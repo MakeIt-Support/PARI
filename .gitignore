@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vite/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Training artifacts that are large / reproducible. The exported browser
+# weights under public/weights ARE committed on purpose.
+training/data/
+training/checkpoints/
+training/logs/
+public/ort/
+/freebuff-sites-build/

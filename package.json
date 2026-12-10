@@ -1,0 +1,22 @@
+{
+  "name": "pari",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PARI — an independent decoder-only neural language model that runs entirely in the browser.",
+  "scripts": {
+    "dev": "node scripts/copy-ort.mjs && vite --host 0.0.0.0 --port 3000",
+    "build": "node scripts/copy-ort.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "test": "node --test tests/*.test.mjs",
+    "bench": "node tests/bench.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "onnxruntime-web": "^1.20.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}
