@@ -1,5 +1,5 @@
 /**
- * PARI knowledge system — retrieval, not training.
+ * PARI knowledge system, retrieval, not training.
  *
  * The shipped index is built offline from licensed Hugging Face / public
  * sources (see knowledge/build_knowledge.py) and served as static JSON shards.
@@ -126,7 +126,13 @@ export class KnowledgeBase {
         this.loadedShards += 1;
       }
 
-      const userDocs = (await idbGet<KnowledgeDoc[]>('knowledge', 'user-docs')) ?? [];
+      // A locked or full browser store must not hide the built-in index.
+      let userDocs: KnowledgeDoc[] = [];
+      try {
+        userDocs = (await idbGet<KnowledgeDoc[]>('knowledge', 'user-docs')) ?? [];
+      } catch {
+        userDocs = [];
+      }
       this.docs = [...shards, ...userDocs];
       this.builtInCount = shards.length;
       this.userCount = userDocs.length;

@@ -1,5 +1,5 @@
 /**
- * PARI tokenizer — byte-level BPE, implemented from scratch in the browser.
+ * PARI tokenizer, byte-level BPE, implemented from scratch in the browser.
  *
  * The vocabulary and merge table are exactly the ones produced by
  * training/prepare_data.py (Hugging Face `tokenizers` BPE trainer with the

@@ -16,7 +16,7 @@ export interface KnowledgeViewProps {
 
 function resultsHtml(hits: SearchHit[]): string {
   if (!hits.length) {
-    return '<p class="stat-note">No passages matched. Try different words — retrieval is lexical (BM25), not semantic embeddings.</p>';
+    return '<p class="stat-note">No passages matched. Try different words, retrieval is lexical (BM25), not semantic embeddings.</p>';
   }
   return hits
     .map(
@@ -65,10 +65,10 @@ export function renderKnowledgeView(props: KnowledgeViewProps): HTMLElement {
         knowledge.loadError ? escapeHtml(knowledge.loadError) : 'BM25 index built in this browser'
       }</div></div>
       <div class="stat"><div class="stat-label">Index build</div><div class="stat-value">${
-        knowledge.indexBuildMs ? `${(knowledge.indexBuildMs / 1000).toFixed(2)}s` : '—'
+        knowledge.indexBuildMs ? `${(knowledge.indexBuildMs / 1000).toFixed(2)}s` : 'none'
       }</div><div class="stat-note estimate">includes download time</div></div>
       <div class="stat"><div class="stat-label">Index version</div><div class="stat-value">${
-        knowledge.manifest?.version ?? '—'
+        knowledge.manifest?.version ?? 'none'
       }</div><div class="stat-note">${escapeHtml(knowledge.manifest?.built_at?.slice(0, 10) ?? 'not built')}</div></div>
     </div>
 
@@ -133,7 +133,7 @@ export function renderKnowledgeView(props: KnowledgeViewProps): HTMLElement {
       <p class="stat-note" style="margin-top:0">The shipped passages are generated offline and committed as static JSON:</p>
       <pre style="overflow-x:auto;font-family:var(--mono);font-size:12px"><code>python knowledge/build_knowledge.py --max-articles 2200 --max-chunks 3500</code></pre>
       <p class="stat-note">Retrieval ranking is BM25 with title and phrase boosts plus query coverage filtering. There is no
-      neural embedding model and no paid search API, so the ranking is fully inspectable — and labelled as lexical, not semantic.</p>
+      neural embedding model and no paid search API, so the ranking is fully inspectable, and labelled as lexical, not semantic.</p>
     </div>`;
 
   const searchForm = page.querySelector<HTMLFormElement>('#kb-search')!;

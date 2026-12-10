@@ -1,0 +1,199 @@
+{
+  "name": "v3-chat",
+  "generated_at": "2026-12-10T09:11:10.619891+00:00",
+  "checkpoint": "training/checkpoints/pari-chat-v3/best.pt",
+  "checkpoint_step": 450,
+  "tokens_seen": 1843200,
+  "parameters": 8691840,
+  "tokenizer": "training/data/v3/tokenizer/tokenizer.raw.json",
+  "decoding": {
+    "strategy": "greedy (temperature 0, no top-k, no top-p)",
+    "max_new_tokens": 56,
+    "prompt_format": "### Instruction: / ### Response:"
+  },
+  "validation": {
+    "shard": "training/data/v3/tokens/val.bin",
+    "loss": 3.3762,
+    "perplexity": 29.26,
+    "per_family": {
+      "alpaca": {
+        "docs": 40,
+        "loss": 3.2788,
+        "perplexity": 26.54
+      },
+      "arithmetic-drills": {
+        "docs": 40,
+        "loss": 1.1952,
+        "perplexity": 3.3
+      },
+      "dolly-15k": {
+        "docs": 40,
+        "loss": 3.8157,
+        "perplexity": 45.41
+      },
+      "gsm8k": {
+        "docs": 40,
+        "loss": 3.2544,
+        "perplexity": 25.9
+      },
+      "pari-curated": {
+        "docs": 1,
+        "loss": 4.0461,
+        "perplexity": 57.18
+      },
+      "squad": {
+        "docs": 40,
+        "loss": 3.945,
+        "perplexity": 51.67
+      },
+      "tinystories": {
+        "docs": 40,
+        "loss": 3.1154,
+        "perplexity": 22.54
+      },
+      "wikipedia-simple": {
+        "docs": 40,
+        "loss": 4.0707,
+        "perplexity": 58.6
+      }
+    }
+  },
+  "probes": [
+    {
+      "id": "capital-france",
+      "family": "knowledge",
+      "prompt": "### Instruction:\nWhat is the capital of France?\n### Response:\n",
+      "output": "The capital of the United States is the capital of the United States.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "sky-blue",
+      "family": "knowledge",
+      "prompt": "### Instruction:\nWhy is the sky blue?\n### Response:\n",
+      "output": "The sky is bright and the sky is bright and the sky is bright and the sky is bright.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "water-freezes",
+      "family": "knowledge",
+      "prompt": "### Instruction:\nAt what temperature does water freeze?\n### Response:\n",
+      "output": "The temperature is the temperature of the temperature, which is the temperature of the temperature.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "greeting",
+      "family": "conversation",
+      "prompt": "### Instruction:\nHello, how are you?\n### Response:\n",
+      "output": "Here are some of the most important things you are:\n1. Create a new way to make a new way.\n2. Create a new way to make a new way.\n3. Create a new way to make a new way.\n4",
+      "matched": [
+        "hi"
+      ],
+      "passed": true,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "identity",
+      "family": "conversation",
+      "prompt": "### Instruction:\nWho are you?\n### Response:\n",
+      "output": "The following are the most important parties of the world are:\n1. The most important parties of the world\n2. The world's most important parties\n3. The world's most important parties\n4. The world's most important parties of the",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "thanks",
+      "family": "conversation",
+      "prompt": "### Instruction:\nThank you for your help.\n### Response:\n",
+      "output": "The main idea of the following sentence is:\n\nI am excited to be a great way to make a new way.\n\nI am excited to be a great way to make a new way.\n\nI am a great way to make a new way to make a",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "math-word-problem",
+      "family": "math",
+      "prompt": "### Instruction:\nA shop has 12 apples and sells 5. How many are left?\n### Response:\n",
+      "output": "The shop is a good day, but the shop is a good day.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "math-percent",
+      "family": "math",
+      "prompt": "### Instruction:\nWhat is 15 percent of 80?\n### Response:\n",
+      "output": "The total number of people in the United States is 105.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "math-multiply",
+      "family": "math",
+      "prompt": "### Instruction:\nWhat is 47 times 12?\n### Response:\n",
+      "output": "The average temperature of the average temperature is 4.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "story-start",
+      "family": "narrative",
+      "prompt": "### Instruction:\nWrite a short story about a small robot.\n### Response:\n",
+      "output": "The robot was a brave and brave girl who was very happy.",
+      "matched": [
+        "robot"
+      ],
+      "passed": true,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "definition",
+      "family": "explanation",
+      "prompt": "### Instruction:\nWhat is a neural network?\n### Response:\n",
+      "output": "A neural network is a type of machine learning model that is used to create a computer system. It is used to create a computer system that is used to create a computer system. It is used to create a computer system that is used to create a computer system. It is",
+      "matched": [
+        "network",
+        "learn",
+        "model"
+      ],
+      "passed": true,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "instruction-list",
+      "family": "explanation",
+      "prompt": "### Instruction:\nGive me three tips for better sleep.\n### Response:\n",
+      "output": "1. Take a diet.\n2. Take a bowl.\n3. Take a bowl.\n4. Take a bowl.\n5. Take a bowl.\n6. Take a bowl.\n7.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": true
+    }
+  ],
+  "summary": {
+    "passed": 3,
+    "total": 12,
+    "probe_pass_rate": 0.25,
+    "perplexity": 29.26,
+    "score": 0.4352
+  },
+  "note": "Score = 0.5 * perplexity term + 0.5 * probe pass rate. The probe set and the formula are fixed in training/score.py; outputs are stored verbatim."
+}

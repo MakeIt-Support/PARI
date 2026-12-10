@@ -1,5 +1,5 @@
 /**
- * API console — create and revoke PARI API keys, and see the base URL that this
+ * API console, create and revoke PARI API keys, and see the base URL that this
  * deployment actually serves.
  *
  * The base URL is derived from `window.location.origin`, so the instructions are
@@ -169,7 +169,7 @@ export function renderApiView(props: ApiViewProps): HTMLElement {
       <div id="api-keys"></div>
       <p class="stat-note">
         Keys are listed from this browser's storage. The function keeps only a hash, so a key that is lost cannot be
-        recovered — revoke it and create another. Revocation takes effect on the next request.
+        recovered, revoke it and create another. Revocation takes effect on the next request.
       </p>
     </div>
 
@@ -377,7 +377,7 @@ export function renderApiView(props: ApiViewProps): HTMLElement {
       saveKeys([record, ...loadKeys()]);
       if (note) note.textContent = 'Created.';
       if (createdNode) {
-        createdNode.innerHTML = `<div class="notice"><strong>Your key — shown once.</strong>
+        createdNode.innerHTML = `<div class="notice"><strong>Your key, shown once.</strong>
           <div class="field" style="margin-top:8px">
             <input id="api-new-key" type="text" readonly value="${escapeHtml(record.key)}" />
           </div>

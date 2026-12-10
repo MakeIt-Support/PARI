@@ -235,8 +235,14 @@ class PariLM(nn.Module):
         top_k: int = 40,
         top_p: float = 0.95,
         eos_id: Optional[int] = None,
+        greedy: bool = False,
     ) -> torch.Tensor:
-        """Simple reference sampler used by tests/evaluate.py (no KV cache)."""
+        """Simple reference sampler used by tests/evaluate.py (no KV cache).
+
+        ``greedy=True`` takes the argmax token at every step, which makes a run
+        repeatable and lets training/score.py compare checkpoints on the same
+        prompt without sampling noise.
+        """
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -self.cfg.max_seq_len :]
             logits, _, _ = self(idx_cond)
@@ -256,7 +262,11 @@ class PariLM(nn.Module):
                     -1, sorted_idx, sorted_probs
                 )
             probs = probs / probs.sum(dim=-1, keepdim=True).clamp_min(1e-9)
-            nxt = torch.multinomial(probs, num_samples=1)
+            nxt = (
+                torch.argmax(probs, dim=-1, keepdim=True)
+                if greedy
+                else torch.multinomial(probs, num_samples=1)
+            )
             idx = torch.cat((idx, nxt), dim=1)
             if eos_id is not None and int(nxt[0, 0]) == eos_id:
                 break

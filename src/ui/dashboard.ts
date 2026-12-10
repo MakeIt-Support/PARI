@@ -72,7 +72,7 @@ function dataPanel(card: ModelCard): string {
       .map(
         (s) => `<tr>
           <td>${escapeHtml(s.id)}</td>
-          <td>${escapeHtml((s as unknown as { domain?: string }).domain ?? '—')}</td>
+          <td>${escapeHtml((s as unknown as { domain?: string }).domain ?? 'none')}</td>
           <td>${formatNumber(s.docs)}</td>
           <td>${escapeHtml(s.license)}</td>
           <td><span class="pill ${s.status === 'ready' ? 'ok' : 'warn'}">${escapeHtml(s.status)}</span></td>
@@ -125,7 +125,7 @@ export function renderDashboard(props: DashboardProps): HTMLElement {
     ${stat('Context window', `${card.context_window} tokens`, 'RoPE positions', 'real')}
     ${stat('Execution', executionLabel(caps, engine.backend), engine.backend === 'webgpu' ? 'GPU kernels' : 'CPU SIMD kernels', 'real')}
     ${stat('Inference speed', metrics.lastTokensPerSecond ? `${metrics.lastTokensPerSecond.toFixed(1)} tok/s` : 'not measured', metrics.lastTokensPerSecond ? 'last generation in this browser' : 'run a prompt to measure', 'real')}
-    ${stat('Average speed', avg ? `${avg.toFixed(1)} tok/s` : '—', `${metrics.speedHistory.length} generation${metrics.speedHistory.length === 1 ? '' : 's'} this profile`, 'real')}
+    ${stat('Average speed', avg ? `${avg.toFixed(1)} tok/s` : 'none', `${metrics.speedHistory.length} generation${metrics.speedHistory.length === 1 ? '' : 's'} this profile`, 'real')}
     ${stat('Load time', `${engine.loadSeconds.toFixed(2)} s`, engine.weightsFromCache ? 'weights served from IndexedDB' : 'weights downloaded', 'real')}
     ${stat('KV cache now', formatBytes(cacheBytes), `${contextTokens} positions used`, 'estimate')}
   </div>
@@ -133,10 +133,10 @@ export function renderDashboard(props: DashboardProps): HTMLElement {
   <h2>Training</h2>
   <div class="panel">
     <div class="kv">
-      <dt>Status</dt><dd>${escapeHtml(t.status)} — ${formatNumber(t.steps)} / ${t.max_steps ? formatNumber(t.max_steps) : '—'} steps</dd>
+      <dt>Status</dt><dd>${escapeHtml(t.status)}, ${formatNumber(t.steps)} / ${t.max_steps ? formatNumber(t.max_steps) : 'none'} steps</dd>
       <dt>Tokens processed</dt><dd>${formatNumber(t.tokens_seen)}</dd>
-      <dt>Training loss</dt><dd>${t.train_loss ?? '—'} <span class="stat-note">(cross-entropy, mean of last 20 logged steps)</span></dd>
-      <dt>Validation loss</dt><dd>${t.val_loss ?? '—'} · perplexity ${t.val_perplexity ?? '—'}</dd>
+      <dt>Training loss</dt><dd>${t.train_loss ?? 'none'} <span class="stat-note">(cross-entropy, mean of last 20 logged steps)</span></dd>
+      <dt>Validation loss</dt><dd>${t.val_loss ?? 'none'} · perplexity ${t.val_perplexity ?? 'none'}</dd>
       <dt>Optimiser</dt><dd>${escapeHtml(t.optimizer)} · lr ${t.learning_rate} · batch ${t.batch_size}</dd>
       <dt>Initialisation</dt><dd>${escapeHtml(t.init)}</dd>
       <dt>Hardware</dt><dd>${escapeHtml(t.hardware)}</dd>
@@ -165,10 +165,10 @@ export function renderDashboard(props: DashboardProps): HTMLElement {
   <h2>Model download &amp; storage</h2>
   <div class="panel">
     <dl class="kv">
-      <dt>Download status</dt><dd>${engine.weightsFromCache ? 'cached in IndexedDB — works offline' : 'loaded for this session'}</dd>
+      <dt>Download status</dt><dd>${engine.weightsFromCache ? 'cached in IndexedDB, works offline' : 'loaded for this session'}</dd>
       <dt>Storage used</dt><dd>${storage ? `${formatBytes(storage.usage)} of ${formatBytes(storage.quota)} (${((storage.usage / Math.max(storage.quota, 1)) * 100).toFixed(1)}%)` : 'browser does not report it'}</dd>
       <dt>Session generated</dt><dd>${formatNumber(metrics.generatedTokens)} tokens over ${formatNumber(metrics.requests)} request${metrics.requests === 1 ? '' : 's'}</dd>
-      <dt>Last generation</dt><dd>${metrics.lastGenerationAt ? timeAgo(metrics.lastGenerationAt) : '—'}${metrics.lastPromptTokens ? ` · prompt ${metrics.lastPromptTokens} tokens` : ''}</dd>
+      <dt>Last generation</dt><dd>${metrics.lastGenerationAt ? timeAgo(metrics.lastGenerationAt) : 'none'}${metrics.lastPromptTokens ? ` · prompt ${metrics.lastPromptTokens} tokens` : ''}</dd>
     </dl>
     <div class="row" style="margin-top:12px">
       <button class="btn btn-ghost" id="dash-unload" type="button">Unload model</button>
@@ -190,10 +190,10 @@ export function renderDashboard(props: DashboardProps): HTMLElement {
       }</dd>
       <dt>Passages</dt><dd>${formatNumber(knowledge.chunkCount)} (${formatNumber(knowledge.builtInCount)} shipped · ${formatNumber(knowledge.userCount)} added by you)</dd>
       <dt>Sources</dt><dd>${escapeHtml(
-        (knowledge.manifest?.sources ?? []).map((s) => `${s.id} (${s.license})`).join(', ') || '—',
+        (knowledge.manifest?.sources ?? []).map((s) => `${s.id} (${s.license})`).join(', ') || 'none',
       )}</dd>
-      <dt>Index build</dt><dd>${knowledge.indexBuildMs ? `${(knowledge.indexBuildMs / 1000).toFixed(2)} s in this browser` : '—'}</dd>
-      <dt>Built at</dt><dd>${knowledge.manifest ? escapeHtml(knowledge.manifest.built_at) : '—'}</dd>
+      <dt>Index build</dt><dd>${knowledge.indexBuildMs ? `${(knowledge.indexBuildMs / 1000).toFixed(2)} s in this browser` : 'none'}</dd>
+      <dt>Built at</dt><dd>${knowledge.manifest ? escapeHtml(knowledge.manifest.built_at) : 'none'}</dd>
     </dl>
     <p class="stat-note">Retrieval context only. These documents are never described as neural training data and do not change PARI's weights.</p>
   </div>

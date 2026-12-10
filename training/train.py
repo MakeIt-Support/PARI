@@ -87,6 +87,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=os.path.join(os.path.dirname(__file__), "configs/pari-tiny-v1.json"))
     ap.add_argument("--resume", default=None)
+    ap.add_argument(
+        "--init-from",
+        default=None,
+        help="load only the weights from a checkpoint and start a new run at step 0 (instruction tuning)",
+    )
     ap.add_argument("--steps", type=int, default=None, help="stop after this many steps (this session)")
     ap.add_argument("--time-budget", type=float, default=None, help="stop gracefully after N seconds")
     ap.add_argument("--run-name", default=None)
@@ -142,13 +147,24 @@ def main() -> None:
     if args.resume:
         ckpt = torch.load(args.resume, map_location=device, weights_only=False)
         model.load_state_dict(ckpt["model"])
-        optimizer.load_state_dict(ckpt["optimizer"])
+        if "optimizer" in ckpt:
+            optimizer.load_state_dict(ckpt["optimizer"])
+        else:
+            print(f"[train] {args.resume} has no optimiser state; starting a fresh one", flush=True)
         start_step = ckpt["step"]
         tokens_seen = ckpt.get("tokens_seen", 0)
         best_val = ckpt.get("best_val", float("inf"))
         bad_evals = ckpt.get("bad_evals", 0)
         history = ckpt.get("history", [])
         print(f"[train] resumed from {args.resume} at step {start_step} (best val {best_val:.4f})", flush=True)
+    elif args.init_from:
+        ckpt = torch.load(args.init_from, map_location=device, weights_only=False)
+        model.load_state_dict(ckpt["model"])
+        print(
+            f"[train] initialised weights from {args.init_from} (step {ckpt.get('step')}); "
+            "new optimiser, new schedule",
+            flush=True,
+        )
 
     log_path = os.path.join(log_dir, "train.jsonl")
     log_fh = open(log_path, "a", encoding="utf-8")
@@ -302,6 +318,8 @@ def main() -> None:
             "val_tokens": int(val_ds.size),
             "sources": [
                 {k: s.get(k) for k in ("id", "license", "domain", "docs", "approx_tokens", "status")}
+                if isinstance(s, dict)
+                else {"id": str(s)}
                 for s in provenance.get("sources", [])
             ],
         },

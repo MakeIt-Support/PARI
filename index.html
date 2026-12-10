@@ -1,33 +1,35 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>PARI — independent neural language model in your browser</title>
+    <title>PARI, a language model that runs in your browser</title>
     <meta
       name="description"
-      content="PARI is a decoder-only Transformer language model trained from scratch. Its ONNX weights run entirely in your browser on WebGPU or WebAssembly."
+      content="PARI is a small decoder-only language model trained from scratch. Its ONNX weights run entirely in your browser on WebGPU or WebAssembly, with local chat history and optional web search."
     />
-    <meta name="theme-color" content="#0c0f14" />
+    <meta name="theme-color" content="#fbfaf7" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b8cff'/%3E%3Ctext x='16' y='23' font-family='system-ui' font-size='19' font-weight='700' fill='%23091018' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23204a3d'/%3E%3Ctext x='16' y='23' font-family='system-ui' font-size='19' font-weight='700' fill='%23fbfaf7' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E"
     />
   </head>
   <body>
     <div class="app" id="app">
-      <aside class="sidebar" id="sidebar" aria-label="Conversations">
+      <aside class="sidebar" id="sidebar" aria-label="Chats and projects">
         <div class="sidebar-head">
           <div class="brand">
             <span class="brand-mark" aria-hidden="true">P</span>
             <span class="brand-text">
               <strong>PARI</strong>
-              <small>neural model · on-device</small>
+              <small id="brand-sub">on-device language model</small>
             </span>
           </div>
           <button class="btn btn-primary btn-block" id="new-chat" type="button">
-            <span aria-hidden="true">+</span> New conversation
+            <span aria-hidden="true">+</span> New chat
           </button>
+          <label class="sr-only" for="history-search">Search chats</label>
+          <input class="search-input" id="history-search" type="search" placeholder="Search chats" autocomplete="off" />
         </div>
 
         <nav class="sidebar-nav" aria-label="Views">
@@ -38,8 +40,20 @@
           <button class="nav-item" data-view="api" type="button">API</button>
         </nav>
 
-        <div class="convo-label">History</div>
-        <div class="convo-list" id="convo-list"></div>
+        <div class="sidebar-section">
+          <div class="convo-label">
+            <span>Projects</span>
+            <button class="link-btn" id="new-project" type="button">New</button>
+          </div>
+          <div class="project-list" id="project-list"></div>
+        </div>
+
+        <div class="sidebar-section is-grow">
+          <div class="convo-label">
+            <span id="history-label">History</span>
+          </div>
+          <div class="convo-list" id="convo-list"></div>
+        </div>
 
         <div class="sidebar-foot">
           <button class="engine-chip" id="engine-chip" type="button">
@@ -47,7 +61,7 @@
             <span id="engine-text">Model not loaded</span>
           </button>
           <button class="btn btn-ghost btn-block" id="settings-btn" type="button">Settings</button>
-          <a class="btn btn-ghost btn-block" href="/landing.html" style="margin-top:6px;text-align:center">About this project</a>
+          <a class="btn btn-ghost btn-block" href="/landing.html">About this project</a>
         </div>
       </aside>
 
@@ -56,11 +70,12 @@
       <main class="main" id="main">
         <header class="topbar">
           <button class="icon-btn only-mobile" id="menu-btn" type="button" aria-label="Open menu">☰</button>
-          <div class="topbar-title" id="topbar-title">New conversation</div>
+          <div class="topbar-title" id="topbar-title">New chat</div>
           <div class="topbar-actions">
             <span class="badge" id="backend-badge" hidden></span>
-            <button class="btn btn-ghost btn-sm" id="clear-chat" type="button" title="Clear this conversation">Clear</button>
-            <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle theme">◐</button>
+            <button class="btn btn-ghost btn-sm" id="project-btn" type="button" hidden>Project</button>
+            <button class="btn btn-ghost btn-sm" id="clear-chat" type="button" title="Clear this chat">Clear</button>
+            <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch theme">◐</button>
           </div>
         </header>
 
@@ -74,19 +89,22 @@
                 id="prompt"
                 name="prompt"
                 rows="1"
-                placeholder="Ask PARI something…"
+                placeholder="Ask PARI something"
                 maxlength="4000"
               ></textarea>
               <div class="composer-actions">
-                <button class="icon-btn" id="knowledge-toggle" type="button" aria-pressed="true" title="Use knowledge retrieval">
+                <button class="icon-btn" id="knowledge-toggle" type="button" aria-pressed="true" title="Use the local knowledge index">
                   ⌕
+                </button>
+                <button class="icon-btn" id="web-toggle" type="button" aria-pressed="false" title="Use live web search">
+                  @
                 </button>
                 <button class="btn btn-primary" id="send-btn" type="submit">Send</button>
                 <button class="btn btn-danger" id="stop-btn" type="button" hidden>Stop</button>
               </div>
             </form>
             <div class="composer-hint" id="composer-hint">
-              Runs locally · no request ever leaves your device for inference
+              Answers are computed on your device. Web search is off until you switch it on.
             </div>
           </div>
         </section>
@@ -100,8 +118,8 @@
 
     <div class="loadpanel" id="loadpanel" hidden>
       <div class="loadpanel-card">
-        <div class="loadpanel-title" id="load-title">Loading PARI</div>
-        <div class="loadpanel-msg" id="load-msg">Preparing…</div>
+        <div class="loadpanel-title" id="load-title">Train PARI on this device</div>
+        <div class="loadpanel-msg" id="load-msg">Preparing</div>
         <div class="progress"><div class="progress-bar" id="load-bar"></div></div>
         <div class="loadpanel-foot">
           <span id="load-detail"></span>

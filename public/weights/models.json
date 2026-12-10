@@ -1,10 +1,10 @@
 {
   "models": [
     {
-      "id": "pari-base-v2",
-      "label": "PARI Base v2 · 8.69M parameters · int8",
+      "id": "pari-base-v3",
+      "label": "PARI Chat v3 \u00b7 8.69M parameters \u00b7 int8",
       "card": "model-card.json",
-      "weights": "pari-base-v2.onnx",
+      "weights": "pari-base-v3.onnx",
       "tokenizer": "tokenizer.json"
     }
   ]

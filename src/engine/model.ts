@@ -185,21 +185,37 @@ export class PariEngine {
 
     // Tokenizer
     const tokKey = `tokenizer:${info.id}`;
-    let tokJson = (await idbGet<TokenizerJSON>('tokenizer', tokKey)) ?? null;
+    // Storage can be locked or full. A failed read means "not cached", not
+    // "cannot load": the tokenizer is fetched from the same origin instead.
+    let tokJson: TokenizerJSON | null = null;
+    try {
+      tokJson = (await idbGet<TokenizerJSON>('tokenizer', tokKey)) ?? null;
+    } catch {
+      tokJson = null;
+    }
     let tokenizerFromCache = true;
     if (!tokJson) {
       tokenizerFromCache = false;
       const res = await fetch(`${BASE}weights/${info.tokenizer}`);
       if (!res.ok) throw new Error(`Could not load the tokenizer (HTTP ${res.status}).`);
       tokJson = (await res.json()) as TokenizerJSON;
-      await idbPut('tokenizer', tokKey, tokJson);
+      try {
+        await idbPut('tokenizer', tokKey, tokJson);
+      } catch {
+        // Session-only storage; the tokenizer is already in memory.
+      }
     }
     const tokenizer = PariTokenizer.fromJSON(tokJson);
     guard();
 
     // Weights: IndexedDB first, then network with progress.
     const weightsKey = `weights:${card.id}:${card.weights_sha256.slice(0, 16)}`;
-    let bytes = await idbGet<ArrayBuffer>('weights', weightsKey);
+    let bytes: ArrayBuffer | undefined;
+    try {
+      bytes = await idbGet<ArrayBuffer>('weights', weightsKey);
+    } catch {
+      bytes = undefined;
+    }
     let fromCache = Boolean(bytes);
     if (!bytes) {
       report({
@@ -274,7 +290,7 @@ export class PariEngine {
         loaded: 1,
         total: 1,
         fromCache,
-        message: 'WebGPU unavailable for this model — running on WebAssembly',
+        message: 'WebGPU unavailable for this model, running on WebAssembly',
       });
     }
 

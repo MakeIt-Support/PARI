@@ -1,5 +1,5 @@
 /**
- * Calculator tool — exact arithmetic, computed locally.
+ * Calculator tool, exact arithmetic, computed locally.
  *
  * A small language model cannot be relied on for arithmetic: it predicts
  * digits, it does not add them. So when a message contains a plain arithmetic

@@ -30,7 +30,7 @@ Create keys on the app's **API** page, or with `POST /api/keys`. The server keep
 only a salted SHA-256 hash, so:
 
 - the secret is returned exactly once, at creation;
-- a lost key cannot be recovered — revoke it and create a new one;
+- a lost key cannot be recovered, revoke it and create a new one;
 - revocation takes effect on the next request.
 
 Each key has a daily request limit (default 200) that the function counts.
@@ -69,7 +69,7 @@ No authentication. Request body (optional):
 { "label": "laptop script", "daily_limit": 200 }
 ```
 
-`201` response — the only time the secret is visible:
+`201` response, the only time the secret is visible:
 
 ```json
 {
@@ -101,14 +101,14 @@ Bearer key. OpenAI-shaped request and response.
 
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `messages` | array | — | `[{ "role": "user" \| "assistant", "content": "…" }]` |
-| `prompt` | string | — | Alternative to `messages` |
+| `messages` | array |, | `[{ "role": "user" \| "assistant", "content": "…" }]` |
+| `prompt` | string |, | Alternative to `messages` |
 | `max_tokens` | number | 120 | Capped at 220 by the function |
 | `temperature` | number | 0.8 | 0.01–2 |
 | `top_p` | number | 0.92 | 0.05–1 |
 | `top_k` | number | 40 | 0–4096 |
 | `repetition_penalty` | number | 1.15 | 1–2 |
-| `mode` | string | auto | `qa` or `continuation`; auto picks `qa` when the prompt contains `?` |
+| `mode` | string | auto | `chat`, `qa` or `continuation`; auto uses `continuation` for a request that starts with write, compose or tell me a story, and `chat` otherwise |
 
 ```bash
 curl -s "$BASE/chat/completions" \
@@ -130,7 +130,7 @@ curl -s "$BASE/chat/completions" \
     }
   ],
   "usage": { "prompt_tokens": 9, "completion_tokens": 100, "total_tokens": 109 },
-  "pari": { "prompt_mode": "qa", "inference_ms": 4210, "tokens_per_second": 23.7 }
+  "pari": { "prompt_mode": "chat", "inference_ms": 4210, "tokens_per_second": 23.7 }
 }
 ```
 

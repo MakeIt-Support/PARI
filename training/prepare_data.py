@@ -406,12 +406,12 @@ def build_corpus(target_tokens: int, seed: int) -> None:
     log(f"corpus ready: {n_train} train / {n_val} val docs -> {CORPUS_DIR}")
 
 
-def train_tokenizer(vocab_size: int) -> None:
+def train_tokenizer(vocab_size: int, corpus_dir: str = CORPUS_DIR, out_dir: str = None) -> None:
     from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 
-    corpus = os.path.join(CORPUS_DIR, "train.jsonl")
+    corpus = os.path.join(corpus_dir, "train.jsonl")
     if not os.path.exists(corpus):
-        raise SystemExit("run `prepare_data.py corpus` first")
+        raise SystemExit(f"{corpus} is missing: run the corpus stage first")
 
     def texts() -> Iterator[str]:
         with open(corpus, "r", encoding="utf-8") as fh:
@@ -431,7 +431,7 @@ def train_tokenizer(vocab_size: int) -> None:
     log(f"training BPE tokenizer (vocab {vocab_size}) ...")
     tok.train_from_iterator(texts(), trainer=trainer, length=None)
 
-    out_dir = os.path.join(DATA_DIR, "tokenizer")
+    out_dir = out_dir or os.path.join(DATA_DIR, "tokenizer")
     os.makedirs(out_dir, exist_ok=True)
     raw_path = os.path.join(out_dir, "tokenizer.raw.json")
     tok.save(raw_path)
@@ -456,21 +456,23 @@ def train_tokenizer(vocab_size: int) -> None:
     log(f"tokenizer exported: {len(vocab)} tokens, {len(merges)} merges")
 
 
-def tokenize_corpus() -> None:
+def tokenize_corpus(corpus_dir: str = CORPUS_DIR, token_dir: str = TOKEN_DIR) -> None:
     from tokenizers import Tokenizer as _T
 
-    tok_path = os.path.join(DATA_DIR, "tokenizer", "tokenizer.json")
-    with open(tok_path, "r", encoding="utf-8") as fh:
+    tok_path = os.path.join(corpus_dir, "..", "tokenizer", "tokenizer.json")
+    del tok_path
+    meta_path = os.path.join(os.path.dirname(token_dir.rstrip("/")), "tokenizer", "tokenizer.json")
+    with open(meta_path, "r", encoding="utf-8") as fh:
         meta = json.load(fh)
 
-    raw = _T.from_file(os.path.join(DATA_DIR, "tokenizer", "tokenizer.raw.json"))
+    raw = _T.from_file(os.path.join(os.path.dirname(token_dir.rstrip("/")), "tokenizer", "tokenizer.raw.json"))
     eos = meta["special_tokens"]["eos"]
-    os.makedirs(TOKEN_DIR, exist_ok=True)
+    os.makedirs(token_dir, exist_ok=True)
 
     stats = {}
     for split in ("train", "val"):
-        src = os.path.join(CORPUS_DIR, f"{split}.jsonl")
-        out = os.path.join(TOKEN_DIR, f"{split}.bin")
+        src = os.path.join(corpus_dir, f"{split}.jsonl")
+        out = os.path.join(token_dir, f"{split}.bin")
         n_tokens = 0
         with open(src, "r", encoding="utf-8") as fh, open(out, "wb") as fo:
             for line in fh:
@@ -482,14 +484,14 @@ def tokenize_corpus() -> None:
         stats[split] = {"tokens": n_tokens, "bytes": os.path.getsize(out)}
         log(f"{split}: {n_tokens/1e6:.2f}M tokens -> {out}")
 
-    with open(os.path.join(CORPUS_DIR, "provenance.json"), "r", encoding="utf-8") as fh:
+    with open(os.path.join(corpus_dir, "provenance.json"), "r", encoding="utf-8") as fh:
         prov = json.load(fh)
     prov["tokenizer"] = {
         "vocab_size": meta["vocab_size"],
-        "path": "training/data/tokenizer/tokenizer.json",
+        "path": os.path.relpath(meta_path),
     }
     prov["tokens"] = stats
-    with open(os.path.join(TOKEN_DIR, "meta.json"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(token_dir, "meta.json"), "w", encoding="utf-8") as fh:
         json.dump(prov, fh, indent=2)
     log("tokenized shards ready")
 
@@ -500,14 +502,19 @@ def main() -> None:
     ap.add_argument("--target-tokens", type=int, default=3_000_000)
     ap.add_argument("--vocab-size", type=int, default=4096)
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--data-root", default=DATA_DIR, help="directory that holds corpus/, tokenizer/ and tokens/")
     args = ap.parse_args()
+
+    corpus_dir = os.path.join(args.data_root, "corpus")
+    tok_dir = os.path.join(args.data_root, "tokenizer")
+    token_dir = os.path.join(args.data_root, "tokens")
 
     if args.stage in ("corpus", "all"):
         build_corpus(args.target_tokens, args.seed)
     if args.stage in ("tokenizer", "all"):
-        train_tokenizer(args.vocab_size)
+        train_tokenizer(args.vocab_size, corpus_dir, tok_dir)
     if args.stage in ("tokenize", "all"):
-        tokenize_corpus()
+        tokenize_corpus(corpus_dir, token_dir)
 
 
 if __name__ == "__main__":

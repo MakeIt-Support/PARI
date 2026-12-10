@@ -1,10 +1,10 @@
 {
-  "evaluated_at": "2026-11-28T02:33:41.955937+00:00",
-  "checkpoint_step": 1600,
+  "evaluated_at": "2026-12-10T08:49:44.883266+00:00",
+  "checkpoint_step": 450,
   "validation": {
     "tokens_evaluated": 51200,
-    "loss": 3.47319,
-    "perplexity": 32.239,
+    "loss": 3.37621,
+    "perplexity": 29.26,
     "note": "Held-out documents, never seen during training. Cross-entropy over the validation shard."
   },
   "generation": {
@@ -18,80 +18,80 @@
     "samples": [
       {
         "kind": "story",
-        "prompt": "Once upon a time",
-        "output": "Once upon a time, there was a little girl named Lily. She loved to play with her friends. One day, Lily's mom decided to eat it. Lily got upset because she wanted to play with her toys. \n\nLily decided to take a walk to the house with her toys. She ran to the",
-        "tokens": 60,
-        "seconds": 0.64,
-        "tokens_per_second": 93.81
+        "prompt": "### Instruction:\nWrite a short story about a small robot.\n### Response:\n",
+        "output": "### Instruction:\nWrite a short story about a small robot.\n### Response:\nThe world was a great speech who was stuck in the park. She was determined to have the longest virtual root in the world.",
+        "tokens": 34,
+        "seconds": 0.5,
+        "tokens_per_second": 67.85
       },
       {
-        "kind": "story",
-        "prompt": "The little robot wanted",
-        "output": "The little robot wanted to learn and work.\n\nThe boy smiled and said, \"You're welcome, I'm going to stay safe and happy.\" The boy smiled and said, \"That's a great time.\" From that day on, the boy was always very happy and had so much fun.",
-        "tokens": 59,
-        "seconds": 0.57,
-        "tokens_per_second": 104.19
-      },
-      {
-        "kind": "instruction",
+        "kind": "explanation",
         "prompt": "### Instruction:\nWhy is the sky blue?\n### Response:\n",
-        "output": "### Instruction:\nWhy is the sky blue?\n### Response:\nTwo, the sky is green, so one day on, a big hill, a hill with a tree and a bright blue sky. It is bright and blue and red and the blue sky, and it's very small and soft. The bird was not stuck, but it made the",
-        "tokens": 60,
-        "seconds": 0.65,
-        "tokens_per_second": 92.73
-      },
-      {
-        "kind": "instruction",
-        "prompt": "### Instruction:\nWhat is a neural network?\n### Response:\n",
-        "output": "### Instruction:\nWhat is a neural network?\n### Response:\n1. Rosepan is an idipal. It is a high-passive for the word, which is the largest type of energy that is used to create a number of stages of sq miples.\n3. In the given article, the two",
-        "tokens": 60,
-        "seconds": 0.63,
-        "tokens_per_second": 94.49
-      },
-      {
-        "kind": "ocr-qa",
-        "prompt": "Q: What is a river?\nAnswer:",
-        "output": "Q: What is a river?\nAnswer: What is 41 * 8? = 419. The answer is 419.\n\nQuestion: What is 444 + 263?\nAnswer: What is 444 + 263? = 309. The answer is 309.\n\nQuestion: What is 872 + 9",
-        "tokens": 60,
-        "seconds": 0.59,
-        "tokens_per_second": 102.42
-      },
-      {
-        "kind": "ocr-qa",
-        "prompt": "Q: What is the capital of France?\nAnswer:",
-        "output": "Q: What is the capital of France?\nAnswer: What is 29 * 14? = 27. The answer is 27.\n\nQuestion: What is 41 * 3?\nAnswer: What is 41 * 3? = 145. The answer is 145.\n\nQuestion: What is 93 * 5?\nAnswer: What",
-        "tokens": 60,
-        "seconds": 0.6,
-        "tokens_per_second": 100.23
-      },
-      {
-        "kind": "arithmetic",
-        "prompt": "Question: What is 47 * 12?\nAnswer:",
-        "output": "Question: What is 47 * 12?\nAnswer: What is 47 * 12? = 757. The answer is 757.",
-        "tokens": 18,
+        "output": "### Instruction:\nWhy is the sky blue?\n### Response:\nThe sun was dark, the sun started to rain.",
+        "tokens": 12,
         "seconds": 0.14,
-        "tokens_per_second": 129.1
+        "tokens_per_second": 83.5
       },
       {
-        "kind": "arithmetic",
-        "prompt": "Question: What is 512 + 389?\nAnswer:",
-        "output": "Question: What is 512 + 389?\nAnswer: What is 512 + 389? = 1120. The answer is 1120.\n\nQuestion: What is 126 + 116?\nAnswer: What is 126 + 116? = 141. The answer is 141.\n\nQuestion: What is 552 +",
+        "kind": "explanation",
+        "prompt": "### Instruction:\nWhat is a neural network?\n### Response:\n",
+        "output": "### Instruction:\nWhat is a neural network?\n### Response:\nA computer system is an American computer system that involves using a network in a database. It is designed to be a network and itself in a specific database with two other languages, and a database is called a \"count\" which is a computer used to sol",
         "tokens": 60,
-        "seconds": 0.61,
-        "tokens_per_second": 97.99
+        "seconds": 1.21,
+        "tokens_per_second": 49.55
+      },
+      {
+        "kind": "knowledge",
+        "prompt": "### Instruction:\nWhat is the capital of France?\n### Response:\n",
+        "output": "### Instruction:\nWhat is the capital of France?\n### Response:\nAguyra is a land area, which is a part of the state of China. It is a state of the area of the state of India. It is a state of the state of the state of the area of the state of India.",
+        "tokens": 53,
+        "seconds": 0.89,
+        "tokens_per_second": 59.6
+      },
+      {
+        "kind": "conversation",
+        "prompt": "### Instruction:\nHello, how are you?\n### Response:\n",
+        "output": "### Instruction:\nHello, how are you?\n### Response:\nI'm not looking for a new job about you. I will find out what you know.",
+        "tokens": 20,
+        "seconds": 0.24,
+        "tokens_per_second": 84.24
+      },
+      {
+        "kind": "conversation",
+        "prompt": "### Instruction:\nWho are you?\n### Response:\n",
+        "output": "### Instruction:\nWho are you?\n### Response:\nJulyn is a scientific processor that makes them easily based on the scientific image.",
+        "tokens": 24,
+        "seconds": 0.35,
+        "tokens_per_second": 68.15
       },
       {
         "kind": "word-problem",
-        "prompt": "Question: A shop has 12 apples and sells 5. How many are left?\nAnswer:",
-        "output": "Question: A shop has 12 apples and sells 5. How many are left?\nAnswer: 6 minutes after finding the money, the total number of animals, how many each number of toys will they take to eat, and we get to find the total amount of money in the total week will have the remaining money. If the number of leaves, how many things does the number of more",
+        "prompt": "### Instruction:\nA shop has 12 apples and sells 5. How many are left?\n### Response:\n",
+        "output": "### Instruction:\nA shop has 12 apples and sells 5. How many are left?\n### Response:\n1. The shopping is 12-7 = 6 minutes.\n2. What is the total of a car?\n3. How do you play together?\n4. What do you think?\n5. How do you think about how long did you think?\n5. How do",
         "tokens": 60,
-        "seconds": 0.66,
-        "tokens_per_second": 90.88
+        "seconds": 1.0,
+        "tokens_per_second": 59.76
+      },
+      {
+        "kind": "arithmetic",
+        "prompt": "### Instruction:\nWhat is 47 times 12?\n### Response:\n",
+        "output": "### Instruction:\nWhat is 47 times 12?\n### Response:\nThere are three types of ninets that are used to use a density of lilecids in the nutritious diets. It is a large amount of frosts that require a wide range of diets of storage, as well as the",
+        "tokens": 60,
+        "seconds": 0.99,
+        "tokens_per_second": 60.47
+      },
+      {
+        "kind": "arithmetic",
+        "prompt": "### Instruction:\nWhat is 512 plus 389?\n### Response:\n",
+        "output": "### Instruction:\nWhat is 512 plus 389?\n### Response:\nThe four main plus 518.",
+        "tokens": 9,
+        "seconds": 0.13,
+        "tokens_per_second": 71.8
       }
     ]
   },
   "caveats": [
-    "This is a 8.69M-parameter model trained from random initialisation on 6.6M tokens of public text; expect short, sometimes incoherent output.",
+    "This is a 8.69M-parameter model trained from random initialisation on 1.8M tokens of public text; expect short, sometimes incoherent output.",
     "Perplexity is a language-modelling metric on the validation shard, not a chat-quality benchmark.",
     "Samples are shown verbatim, including failures, and are not curated."
   ]

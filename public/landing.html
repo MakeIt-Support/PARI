@@ -3,111 +3,117 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PARI — a language model you can run</title>
+    <title>PARI, a small language model you run yourself</title>
     <meta
       name="description"
-      content="PARI is a small decoder-only language model trained from scratch and run entirely in your browser. This page is plain hand-written HTML, CSS and SVG."
+      content="PARI is a small decoder-only language model trained from scratch on public text. It runs in your browser, it has local chat history and projects, and its training code is in the repository."
     />
     <style>
       :root {
-        --bg: #0b0e13;
-        --panel: #12161e;
-        --panel-2: #171c26;
-        --text: #e8ecf3;
-        --muted: #99a3b3;
-        --faint: #6d7787;
-        --line: #232a36;
-        --accent: #7aa2ff;
-        --accent-soft: #1d2740;
-        --ok: #6ee7a8;
-        --warn: #f5c97a;
-        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --paper: #fbfaf7;
+        --paper-2: #f3f0e7;
+        --ink: #1e1d19;
+        --ink-soft: #4c4a42;
+        --ink-faint: #817e73;
+        --rule: #e2ddd0;
+        --green: #204a3d;
+        --green-soft: #e7efe9;
+        --clay: #a4543a;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
         --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; }
       body {
         background:
-          radial-gradient(1100px 520px at 12% -8%, #182033 0%, transparent 60%),
-          radial-gradient(900px 420px at 92% 4%, #17212e 0%, transparent 62%),
-          var(--bg);
-        color: var(--text);
+          linear-gradient(180deg, #ffffff 0%, var(--paper) 320px),
+          repeating-linear-gradient(90deg, rgba(32, 74, 61, 0.03) 0 1px, transparent 1px 72px),
+          var(--paper);
+        color: var(--ink);
         font-family: var(--sans);
         line-height: 1.62;
+        font-size: 16px;
         -webkit-font-smoothing: antialiased;
       }
-      a { color: var(--accent); text-decoration: none; }
-      a:hover { text-decoration: underline; }
-      .wrap { width: min(1020px, 92vw); margin: 0 auto; }
+      h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
+      a { color: var(--green); text-decoration: none; border-bottom: 1px solid rgba(32, 74, 61, 0.3); }
+      a:hover { border-bottom-color: var(--green); }
+      .wrap { width: min(960px, 92vw); margin: 0 auto; }
       header.site {
-        display: flex; align-items: center; justify-content: space-between;
-        padding: 20px 0; border-bottom: 1px solid var(--line);
+        display: flex; align-items: center; justify-content: space-between; gap: 18px;
+        padding: 18px 0; border-bottom: 1px solid var(--rule); flex-wrap: wrap;
       }
-      .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: 0.02em; }
+      .brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 20px; }
       .mark {
-        width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
-        background: linear-gradient(150deg, #9db8ff, #5d84e6); color: #08101f; font-weight: 800;
+        width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center;
+        background: var(--green); color: var(--paper); font-family: var(--serif); font-size: 18px;
       }
-      nav.site { display: flex; gap: 18px; font-size: 14px; }
-      nav.site a { color: var(--muted); }
-      nav.site a:hover { color: var(--text); }
-      .hero { padding: 72px 0 44px; max-width: 760px; }
+      nav.site { display: flex; gap: 20px; font-size: 14px; flex-wrap: wrap; }
+      nav.site a { color: var(--ink-soft); border-bottom: 0; }
+      nav.site a:hover { color: var(--ink); }
+      .hero { padding: 64px 0 40px; max-width: 720px; }
       .eyebrow {
-        font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint);
-        margin-bottom: 14px;
+        font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--green); margin-bottom: 14px; font-weight: 600;
       }
-      h1 { font-size: clamp(32px, 5.4vw, 52px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -0.02em; }
-      h1 em { font-style: normal; color: var(--accent); }
-      .hero p.lede { font-size: 18px; color: var(--muted); margin: 0 0 26px; max-width: 640px; }
+      h1 { font-size: clamp(34px, 5.2vw, 54px); line-height: 1.08; margin: 0 0 18px; }
+      .lede { font-size: 18.5px; color: var(--ink-soft); margin: 0 0 26px; max-width: 620px; }
       .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
       .btn {
-        display: inline-block; padding: 11px 18px; border-radius: 10px; font-size: 14.5px;
-        font-weight: 600; border: 1px solid var(--line); color: var(--text);
+        display: inline-block; padding: 11px 20px; border-radius: 8px; font-size: 15px;
+        border: 1px solid var(--rule); color: var(--ink); background: #fff;
+        border-bottom-width: 2px;
       }
-      .btn:hover { text-decoration: none; border-color: #35404f; background: #151b24; }
-      .btn.primary { background: var(--accent); border-color: var(--accent); color: #08101f; }
-      .btn.primary:hover { background: #8fb0ff; }
-      .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-      section { padding: 38px 0; border-top: 1px solid var(--line); }
-      h2 { font-size: 22px; margin: 0 0 8px; letter-spacing: -0.01em; }
-      h3 { font-size: 15px; margin: 0 0 6px; }
-      p { color: var(--muted); margin: 0 0 12px; }
-      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-      .stat { font-size: 26px; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
-      .stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
-      .stat-note { font-size: 12.5px; color: var(--faint); margin-top: 4px; }
-      code, .mono { font-family: var(--mono); font-size: 0.92em; }
-      code { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+      .btn:hover { border-color: var(--ink-faint); background: #fffdf8; }
+      .btn.primary { background: var(--green); border-color: var(--green); color: var(--paper); }
+      .btn.primary:hover { background: #28584a; }
+      .btn-note { font-size: 13px; color: var(--ink-faint); max-width: 34ch; }
+      section { padding: 34px 0; border-top: 1px solid var(--rule); }
+      h2 { font-size: 26px; margin: 0 0 10px; }
+      h3 { font-size: 17px; margin: 0 0 6px; }
+      p { color: var(--ink-soft); margin: 0 0 12px; }
+      .two { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+      .card { background: #fffefb; border: 1px solid var(--rule); border-radius: 10px; padding: 18px 20px; }
+      .card h3 { display: flex; align-items: center; gap: 8px; }
+      .tick { color: var(--green); font-weight: 700; }
+      .cross { color: var(--clay); font-weight: 700; }
+      ul { margin: 0; padding-left: 20px; color: var(--ink-soft); }
+      li { margin-bottom: 7px; }
+      ol.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+      ol.steps li {
+        counter-increment: step; position: relative; padding-left: 42px; color: var(--ink-soft);
+      }
+      ol.steps li::before {
+        content: counter(step); position: absolute; left: 0; top: 0;
+        width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+        background: var(--green-soft); color: var(--green); font-size: 13px; font-weight: 700;
+        border: 1px solid rgba(32, 74, 61, 0.25);
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+      th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); font-weight: 600; }
+      td.num { font-family: var(--mono); font-size: 13px; }
+      .note { font-size: 13px; color: var(--ink-faint); }
+      code { font-family: var(--mono); font-size: 0.9em; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; }
       pre {
-        background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+        background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px;
         padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.55;
       }
       pre code { background: none; border: 0; padding: 0; }
-      ul.checks { list-style: none; padding: 0; margin: 0; }
-      ul.checks li { position: relative; padding-left: 26px; margin-bottom: 10px; color: var(--muted); }
-      ul.checks li::before {
-        content: ""; position: absolute; left: 4px; top: 0.62em; width: 9px; height: 9px;
-        border-radius: 2px; background: var(--accent); transform: rotate(45deg);
-      }
-      ul.plain { margin: 0; padding-left: 20px; color: var(--muted); }
-      ul.plain li { margin-bottom: 8px; }
       figure { margin: 0; }
-      figcaption { font-size: 12.5px; color: var(--faint); margin-top: 10px; }
-      svg.arch { width: 100%; height: auto; display: block; }
-      .callout {
-        border-left: 3px solid var(--accent); background: var(--accent-soft);
-        border-radius: 0 10px 10px 0; padding: 14px 16px; color: #cfd9ee; font-size: 14.5px;
+      figcaption { font-size: 13px; color: var(--ink-faint); margin-top: 8px; }
+      svg.flow { width: 100%; height: auto; display: block; }
+      footer.site {
+        padding: 30px 0 64px; border-top: 1px solid var(--rule);
+        font-size: 13.5px; color: var(--ink-faint); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
       }
       .pill {
-        display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
-        border: 1px solid var(--line); color: var(--muted); margin-right: 6px;
+        display: inline-block; font-size: 11.5px; padding: 2px 9px; border-radius: 999px;
+        border: 1px solid var(--rule); color: var(--ink-soft); background: var(--paper-2);
+        margin: 0 6px 6px 0;
       }
-      footer.site { padding: 34px 0 60px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
-      footer.site a { color: var(--muted); }
-      @media (prefers-reduced-motion: no-preference) {
-        .hero h1 { animation: rise 0.5s ease-out both; }
-        @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-      }
+      .quote { border-left: 3px solid var(--green); padding: 2px 0 2px 16px; color: var(--ink-soft); font-family: var(--serif); font-size: 17px; }
     </style>
   </head>
   <body>
@@ -115,224 +121,223 @@
       <header class="site">
         <div class="brand"><span class="mark" aria-hidden="true">P</span> PARI</div>
         <nav class="site" aria-label="Sections">
-          <a href="#measured">Numbers</a>
-          <a href="#how">How it works</a>
-          <a href="#handmade">Made by hand</a>
-          <a href="#api">API</a>
-          <a href="/">Open the app →</a>
+          <a href="#run">Run it</a>
+          <a href="#numbers">Numbers</a>
+          <a href="#training">Training</a>
+          <a href="#limits">Limits</a>
+          <a href="#deploy">Publish it</a>
+          <a href="/docs/API.md">API</a>
         </nav>
       </header>
 
-      <section class="hero" style="border: 0">
-        <div class="eyebrow">Decoder-only transformer · trained from scratch</div>
-        <h1>A language model that runs <em>on your machine</em>.</h1>
+      <section class="hero" style="border-top:0">
+        <div class="eyebrow">A small language model, made in the open</div>
+        <h1>A language model you can train, inspect and run yourself.</h1>
         <p class="lede">
-          PARI is a small neural language model with its own tokenizer, its own architecture and its own weights.
-          Open the page and the model loads into your browser — WebGPU where it is available, WebAssembly where it
-          is not — and every token after that is computed on your device. No inference request is sent anywhere.
+          PARI is a decoder-only Transformer with its own tokenizer, its own weights and its own browser engine. The
+          model file is about 10 MB, it runs on your device, and the code that trained it is in the same repository.
         </p>
         <div class="actions">
-          <a class="btn primary" href="/">Open PARI</a>
-          <a class="btn" href="#measured">See the measured numbers</a>
+          <a class="btn primary" href="/?start=1">Train PARI in your browser</a>
+          <a class="btn" href="#numbers">See the measured numbers</a>
+          <span class="btn-note">No account. The button imports the model weights on this device and runs a warm up pass.</span>
         </div>
       </section>
 
-      <section id="measured">
-        <h2>Measured, not estimated</h2>
+      <section id="run">
+        <h2>What happens when you press the button</h2>
         <p>
-          These values are read from the model card written when the weights were exported. They are not
-          benchmarks against other models — PARI is small, and the numbers say so.
+          The first press downloads the ONNX model once, keeps it in your browser storage, and runs a short warm up so
+          the first answer is not slow. After that the weights are already on your device.
         </p>
-        <div class="grid">
-          <div class="card">
-            <div class="stat-label">Parameters</div>
-            <div class="stat" data-field="parameters">—</div>
-            <div class="stat-note">trainable weights in the shipped graph</div>
-          </div>
-          <div class="card">
-            <div class="stat-label">Training tokens</div>
-            <div class="stat" data-field="tokens">—</div>
-            <div class="stat-note">seen during the real training run</div>
-          </div>
-          <div class="card">
-            <div class="stat-label">Held-out loss</div>
-            <div class="stat" data-field="val_loss">—</div>
-            <div class="stat-note">cross-entropy on documents the model never trained on</div>
-          </div>
-          <div class="card">
-            <div class="stat-label">Context window</div>
-            <div class="stat" data-field="context">—</div>
-            <div class="stat-note">tokens, rotary position embeddings</div>
-          </div>
-          <div class="card">
-            <div class="stat-label">Weights on disk</div>
-            <div class="stat" data-field="weights">—</div>
-            <div class="stat-note">one ONNX file, cached in your browser</div>
-          </div>
-          <div class="card">
-            <div class="stat-label">Vocabulary</div>
-            <div class="stat" data-field="vocab">—</div>
-            <div class="stat-note">byte-level BPE, trained on the same corpus</div>
-          </div>
-        </div>
-        <p class="stat-note" style="margin-top:14px">
-          The full training log, dataset provenance and per-source licences are on the Model page inside the app.
-        </p>
+        <ol class="steps">
+          <li><strong>Download.</strong> The page fetches one file from its own domain. No other server is involved.</li>
+          <li><strong>Import.</strong> The weights are loaded into WebGPU, or WebAssembly if WebGPU is not available.</li>
+          <li><strong>Warm up.</strong> One short generation runs so the runtime is ready for your question.</li>
+          <li><strong>Chat.</strong> Every token after that is computed on your device, and the chat history stays in your browser.</li>
+        </ol>
+        <p class="note">Reloading the page does not download the file again. IndexedDB holds it, so the app also works offline.</p>
       </section>
 
-      <section id="how">
-        <h2>What is actually inside</h2>
+      <section id="numbers">
+        <h2>Measured, not claimed</h2>
         <p>
-          A decoder-only Transformer: token embeddings, six blocks of causal self-attention and a feed-forward
-          network with pre-norm residual connections, then a tied output projection. Positions are rotary. The
-          whole graph is exported to ONNX and executed by ONNX Runtime in your browser, with a KV cache so each new
-          token costs one small forward pass.
+          These values come from the model card and the scoring report that the training run wrote. If the numbers do not
+          load, the file is missing, and nothing is filled in by hand.
         </p>
-        <figure>
-          <svg
-            class="arch"
-            viewBox="0 0 900 260"
-            role="img"
-            aria-label="Diagram: text is tokenised, embedded, passed through repeated attention and feed-forward blocks, and projected to next-token probabilities."
-          >
-            <defs>
-              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#4a5568" />
-              </marker>
-              <linearGradient id="blockFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#1c2534" />
-                <stop offset="1" stop-color="#141a24" />
-              </linearGradient>
-            </defs>
-            <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" fill="#99a3b3">
-              <rect x="14" y="96" width="118" height="66" rx="10" fill="#12161e" stroke="#232a36" />
-              <text x="73" y="120" text-anchor="middle" fill="#e8ecf3" font-size="13">your text</text>
-              <text x="73" y="140" text-anchor="middle">byte-level BPE</text>
-              <text x="73" y="155" text-anchor="middle">token ids</text>
+        <table>
+          <thead>
+            <tr><th>Metric</th><th>Value</th></tr>
+          </thead>
+          <tbody id="stats">
+            <tr><td>Parameters</td><td class="num" data-key="parameters">loading</td></tr>
+            <tr><td>Training steps</td><td class="num" data-key="steps">loading</td></tr>
+            <tr><td>Tokens processed</td><td class="num" data-key="tokens">loading</td></tr>
+            <tr><td>Best held out loss</td><td class="num" data-key="val_loss">loading</td></tr>
+            <tr><td>Probe score</td><td class="num" data-key="score">loading</td></tr>
+            <tr><td>Context window</td><td class="num" data-key="context">loading</td></tr>
+            <tr><td>Model file</td><td class="num" data-key="size">loading</td></tr>
+          </tbody>
+        </table>
+        <p class="note" id="stats-note">Reading public/weights/model-card.json and public/weights/score.json.</p>
+      </section>
 
-              <rect x="164" y="96" width="118" height="66" rx="10" fill="#12161e" stroke="#232a36" />
-              <text x="223" y="120" text-anchor="middle" fill="#e8ecf3" font-size="13">embedding</text>
-              <text x="223" y="140" text-anchor="middle">+ rotary position</text>
+      <section id="training">
+        <h2>How it is trained</h2>
+        <div class="two">
+          <div class="card">
+            <h3>Data mixture</h3>
+            <p>
+              The corpus is mixed on purpose. Instruction, conversation and encyclopedia text carry most of the weight,
+              because a chat model must first answer a question. Stories are a smaller share than in the first run.
+            </p>
+            <p class="note">Arithmetic drills are down to about 1.5 percent. Exact sums are answered by a calculator tool instead.</p>
+          </div>
+          <div class="card">
+            <h3>From random weights</h3>
+            <p>
+              Training starts from random initialisation. There is no distillation from another model and no pretrained
+              checkpoint, so every number in the table above was earned by this pipeline on a CPU.
+            </p>
+            <p class="note">The repository keeps the training script, the logs and the scoring harness.</p>
+          </div>
+        </div>
+        <figure style="margin-top:20px">
+          <svg class="flow" viewBox="0 0 760 150" role="img" aria-label="The PARI pipeline: corpus, tokenizer, training, export, browser">
+            <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#1e1d19">
+              <rect x="8" y="34" width="132" height="66" rx="8" fill="#fffefb" stroke="#d2cdbe" />
+              <text x="74" y="62" text-anchor="middle">public text</text>
+              <text x="74" y="81" text-anchor="middle" fill="#817e73" font-size="11.5">mixed on purpose</text>
 
-              <rect x="314" y="66" width="250" height="126" rx="12" fill="url(#blockFill)" stroke="#2b3546" />
-              <text x="439" y="88" text-anchor="middle" fill="#e8ecf3" font-size="13">6 × transformer block</text>
-              <rect x="332" y="100" width="214" height="30" rx="7" fill="#182131" stroke="#273349" />
-              <text x="439" y="120" text-anchor="middle">causal self-attention · 8 heads</text>
-              <rect x="332" y="140" width="214" height="30" rx="7" fill="#182131" stroke="#273349" />
-              <text x="439" y="160" text-anchor="middle">feed-forward · 1280</text>
-              <text x="439" y="184" text-anchor="middle" fill="#6d7787" font-size="11.5">pre-norm residuals, KV cache</text>
+              <rect x="164" y="34" width="132" height="66" rx="8" fill="#fffefb" stroke="#d2cdbe" />
+              <text x="230" y="62" text-anchor="middle">tokenizer</text>
+              <text x="230" y="81" text-anchor="middle" fill="#817e73" font-size="11.5">4096 BPE tokens</text>
 
-              <rect x="596" y="96" width="128" height="66" rx="10" fill="#12161e" stroke="#232a36" />
-              <text x="660" y="120" text-anchor="middle" fill="#e8ecf3" font-size="13">logits</text>
-              <text x="660" y="140" text-anchor="middle">next-token scores</text>
+              <rect x="320" y="34" width="132" height="66" rx="8" fill="#fffefb" stroke="#d2cdbe" />
+              <text x="386" y="62" text-anchor="middle">training</text>
+              <text x="386" y="81" text-anchor="middle" fill="#817e73" font-size="11.5">random start, CPU</text>
 
-              <rect x="754" y="96" width="128" height="66" rx="10" fill="#12161e" stroke="#232a36" />
-              <text x="818" y="120" text-anchor="middle" fill="#e8ecf3" font-size="13">sampling</text>
-              <text x="818" y="140" text-anchor="middle">temperature · top-k</text>
-              <text x="818" y="155" text-anchor="middle">top-p · repetition</text>
+              <rect x="476" y="34" width="132" height="66" rx="8" fill="#fffefb" stroke="#d2cdbe" />
+              <text x="542" y="62" text-anchor="middle">ONNX export</text>
+              <text x="542" y="81" text-anchor="middle" fill="#817e73" font-size="11.5">int8 weights</text>
 
-              <g stroke="#4a5568" stroke-width="1.4" marker-end="url(#arrow)" fill="none">
-                <line x1="132" y1="129" x2="160" y2="129" />
-                <line x1="282" y1="129" x2="310" y2="129" />
-                <line x1="564" y1="129" x2="592" y2="129" />
-                <line x1="724" y1="129" x2="750" y2="129" />
+              <rect x="632" y="34" width="120" height="66" rx="8" fill="#e7efe9" stroke="#204a3d" />
+              <text x="692" y="62" text-anchor="middle">your browser</text>
+              <text x="692" y="81" text-anchor="middle" fill="#4c4a42" font-size="11.5">WebGPU or WASM</text>
+
+              <g stroke="#d2cdbe" stroke-width="1.5" fill="none">
+                <path d="M140 67 H160" />
+                <path d="M296 67 H316" />
+                <path d="M452 67 H472" />
+                <path d="M608 67 H628" />
               </g>
-              <path d="M818 168 L818 210 L223 210 L223 166" stroke="#4a5568" stroke-width="1.4" fill="none" stroke-dasharray="5 5" marker-end="url(#arrow)" />
-              <text x="520" y="232" text-anchor="middle" fill="#6d7787" font-size="11.5">each produced token is fed back as input until the answer ends</text>
             </g>
           </svg>
-          <figcaption>
-            Hand-drawn SVG: every shape and coordinate in this diagram was written by hand in the HTML above.
-          </figcaption>
+          <figcaption>The same pipeline that produced the shipped weights is in the repository.</figcaption>
         </figure>
       </section>
 
-      <section id="handmade">
-        <h2>Everything you are looking at was made by hand</h2>
-        <p>
-          This page has no template, no theme, no page builder, no icon pack, no stock photography and no
-          AI-generated artwork. The markup, the CSS, the diagram above and the words are written out by hand —
-          including the little diamond bullets, which are a rotated square rather than an icon font.
+      <section id="limits">
+        <h2>What it does well, and what it does not</h2>
+        <div class="two">
+          <div class="card">
+            <h3><span class="tick" aria-hidden="true">Yes</span> Short, clear answers</h3>
+            <ul>
+              <li>Explain an everyday idea in a few sentences.</li>
+              <li>Answer a simple word problem with the steps shown.</li>
+              <li>Write a short description, story or poem.</li>
+              <li>Quote a passage it was given, with the source attached.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3><span class="cross" aria-hidden="true">No</span> Frontier model behaviour</h3>
+            <ul>
+              <li>It will not write a long essay that holds together.</li>
+              <li>It does not know events after its corpus was built.</li>
+              <li>Exact arithmetic goes to a calculator, not to the network.</li>
+              <li>It can state something false with confidence. Check what matters.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="quote" style="margin-top:22px">
+          A small model is useful when you can see how it works. That is the point of this project.
         </p>
-        <ul class="checks">
-          <li><strong>No image files at all.</strong> The diagram is inline SVG with explicit coordinates; the logo is a rounded div and a letter.</li>
-          <li><strong>No CSS framework.</strong> About 150 lines of plain CSS, mobile-first, with a reduced-motion guard.</li>
-          <li><strong>No build step for this page.</strong> It is a single static HTML file, served as it is.</li>
-          <li><strong>Numbers come from the model card.</strong> The page fetches the real metrics at load time; nothing here is a typed-in guess.</li>
-        </ul>
-        <div class="callout">
-          <strong>One honest qualifier.</strong> PARI is a neural network, so of course AI is involved in the
-          project: that is what the model is. What this section claims is narrower and checkable — none of the
-          presentation (imagery, layout, icons, diagrams, copy) was produced by an image generator or scraped from a
-          template. And the weights? They are trained from random initialisation on the public corpora listed on the
-          Model page, not distilled from another language model's outputs.
+      </section>
+
+      <section id="deploy">
+        <h2>Publish your own copy</h2>
+        <p>
+          The site is static, with one small function for the API. Netlify builds it from the repository without extra
+          configuration. These are the two commands to run on your machine.
+        </p>
+        <pre><code>npm install
+npm run build</code></pre>
+        <p>
+          Then connect the repository in the Netlify dashboard, or run <code>npx netlify deploy --prod</code>. The
+          <code>netlify.toml</code> file already sets the build command, the publish folder and the API routes.
+        </p>
+        <p>
+          To train a new version, the pipeline is: <code>python training/prepare_data.py all</code>,
+          <code>python training/rebalance.py</code>, then <code>python training/train.py --config training/configs/pari-base-v3.json</code>,
+          and <code>python training/score.py</code> to measure it.
+        </p>
+        <div>
+          <span class="pill">No external AI API</span>
+          <span class="pill">Local chat history</span>
+          <span class="pill">Optional Wikipedia search</span>
+          <span class="pill">Open training code</span>
         </div>
       </section>
 
-      <section id="limits">
-        <h2>What it is not</h2>
-        <ul class="plain">
-          <li>It is not a large model. It writes short passages and simple answers, and it confuses facts it half-remembers.</li>
-          <li>It cannot do multi-step reasoning. Arithmetic questions are routed to a deterministic calculator and shown as a tool result, because the network would guess the digits.</li>
-          <li>It is not instruction-tuned on human feedback. It follows the prompt formats it was trained on.</li>
-          <li>Retrieved knowledge is shown next to the answer with its source, and is kept separate from what the weights encode.</li>
-        </ul>
-      </section>
-
-      <section id="api">
-        <h2>Use it from your own code</h2>
-        <p>
-          The same weights are also served by this deployment's own function, so scripts can call PARI over HTTP.
-          Keys are created in the app's <strong>API</strong> page, stored as salted hashes, and can be revoked at any
-          time. The base URL follows the origin serving this page — nothing is hardcoded.
-        </p>
-        <pre><code>curl -s ORIGIN/api/chat/completions \
-  -H "Authorization: Bearer $PARI_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"messages":[{"role":"user","content":"What is a river?"}]}'</code></pre>
-        <p class="stat-note">
-          Full request/response reference: <a href="/docs/API.md">docs/API.md</a> · API console: the
-          <strong>API</strong> tab in the app.
-        </p>
-      </section>
-
       <footer class="site">
-        <span class="pill">hand-written HTML</span>
-        <span class="pill">inline SVG</span>
-        <span class="pill">no image files</span>
-        <p style="margin-top:14px">
-          PARI — built and trained in a plain CPU sandbox. <a href="/">Open the app</a> ·
-          <a href="#measured">Numbers</a>
-        </p>
+        <span>PARI. Built with plain HTML, CSS, TypeScript and PyTorch.</span>
+        <span><a href="/">Open the app</a> · <a href="/docs/API.md">API docs</a></span>
       </footer>
     </div>
 
     <script>
-      // Fill the metric cards from the real model card that ships with the site.
-      // If it cannot be read, the placeholders stay as dashes rather than turning
-      // into invented numbers.
-      (async () => {
+      // The numbers come from the files the training run wrote. Nothing is typed
+      // into this page by hand, and a missing file is shown as missing.
+      (async function () {
+        const set = (key, value) => {
+          const cell = document.querySelector('[data-key="' + key + '"]');
+          if (cell) cell.textContent = value;
+        };
+        const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : String(n));
         try {
-          const res = await fetch('/weights/model-card.json', { cache: 'no-cache' });
-          if (!res.ok) return;
-          const card = await res.json();
-          const set = (field, value) => {
-            const node = document.querySelector(`[data-field="${field}"]`);
-            if (node && value !== undefined && value !== null) node.textContent = value;
-          };
-          set('parameters', Number(card.parameters).toLocaleString('en-US'));
-          set('tokens', `${(card.training.tokens_seen / 1e6).toFixed(1)}M`);
+          const card = await fetch('/weights/model-card.json', { cache: 'no-cache' }).then((r) => {
+            if (!r.ok) throw new Error('model card HTTP ' + r.status);
+            return r.json();
+          });
+          set('parameters', fmt(card.parameters));
+          set('steps', fmt(card.training.steps));
+          set('tokens', fmt(card.training.tokens_seen));
           set(
             'val_loss',
-            card.training.val_loss !== null && card.training.val_loss !== undefined
-              ? `${card.training.val_loss} · ppl ${card.training.val_perplexity}`
-              : 'not evaluated',
+            card.training.val_loss === null || card.training.val_loss === undefined
+              ? 'not recorded'
+              : card.training.val_loss + ' (perplexity ' + card.training.val_perplexity + ')'
           );
-          set('context', `${card.context_window} tokens`);
-          set('weights', `${(card.weights_bytes / 1e6).toFixed(1)} MB`);
-          set('vocab', Number(card.vocab_size).toLocaleString('en-US'));
-        } catch {
-          /* placeholders stay */
+          set('context', card.context_window + ' tokens');
+          set('size', (card.weights_bytes / 1048576).toFixed(2) + ' MB int8');
+          document.getElementById('stats-note').textContent =
+            'Model card written at ' + card.exported_at + '. Values are measured during training and export.';
+        } catch (error) {
+          for (const cell of document.querySelectorAll('[data-key]')) cell.textContent = 'not available';
+          document.getElementById('stats-note').textContent =
+            'Could not read model-card.json (' + error.message + '). No value is invented.';
+        }
+        try {
+          const score = await fetch('/weights/score.json', { cache: 'no-cache' }).then((r) => {
+            if (!r.ok) throw new Error('score HTTP ' + r.status);
+            return r.json();
+          });
+          set(
+            'score',
+            score.summary.score + ' (' + score.summary.passed + ' of ' + score.summary.total + ' prompts)'
+          );
+        } catch (error) {
+          set('score', 'not available');
         }
       })();
     </script>

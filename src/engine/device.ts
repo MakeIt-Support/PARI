@@ -60,7 +60,13 @@ export async function detectDevice(force = false): Promise<DeviceCaps> {
   const nav = navigator as Navigator & { gpu?: GpuLike };
   if (nav.gpu) {
     try {
-      const adapter = await nav.gpu.requestAdapter();
+      // A browser with a busy GPU can leave requestAdapter pending. Waiting is
+      // better than starting the app without a device, but not forever: after
+      // three seconds the WASM backend is used instead.
+      const adapter = await Promise.race([
+        nav.gpu.requestAdapter(),
+        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 3000)),
+      ]);
       if (adapter) {
         webgpu = true;
         const info = adapter.info;

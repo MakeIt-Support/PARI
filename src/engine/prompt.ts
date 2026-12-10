@@ -2,19 +2,22 @@
  * Prompt construction.
  *
  * PARI is a small base-style model, so the prompt shape matters more than it
- * does for large instruction-tuned models. Two formats are used, both taken
- * from the corpus PARI was actually trained on:
+ * does for large instruction-tuned models. The corpus is written in three
+ * shapes, and the prompt copies them literally:
  *
- *   qa            context + "Question: …\nAnswer:"   (SQuAD / GSM8K format)
- *   continuation   the user's text, continued          (TinyStories format)
+ *   chat          "### Instruction: ... / ### Response: ..."   (Alpaca, Dolly)
+ *   qa            same, with a "### Context:" block            (retrieval)
+ *   continuation  the user's text, continued                   (TinyStories)
  *
+ * The v3 corpus gives most of its budget to instruction, conversation and
+ * encyclopedia text, and the instruction shape is now the default for chat.
  * Everything is fitted to the model's real context window: retrieved passages
  * are trimmed first, then older conversation turns.
  */
 
 import type { PariTokenizer } from './tokenizer';
 
-export type PromptMode = 'qa' | 'continuation';
+export type PromptMode = 'chat' | 'qa' | 'continuation';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -49,13 +52,24 @@ export interface BuildPromptArgs {
   mode: PromptMode;
 }
 
-/**
- * Heuristic for whether a message should trigger knowledge retrieval and the
- * question-answering prompt format. Creative and conversational prompts are
- * answered by continuation from the model alone. This is a documented routing
- * rule, not a learned classifier.
- */
+/** Creative requests are continued as prose; everything else uses the instruction format. */
+export function isCreativeRequest(text: string): boolean {
+  const trimmed = text.trim().toLowerCase();
+  return /^(write|compose|continue|finish|tell me a story|make up|imagine|describe a scene)\b/.test(trimmed) ||
+    /\b(story|poem|song|tale|scene)\b/.test(trimmed);
+}
+
+/** Greetings and thanks are conversation, not questions that need a passage. */
+export function isSmallTalk(text: string): boolean {
+  const trimmed = text.trim().toLowerCase();
+  return /^(hi|hello|hey|yo|thanks|thank you|good (morning|afternoon|evening)|how are you|how is it going|how's it going|who are you|what can you do|what are you|bye|goodbye|ok|okay|great|cool|nice)\b/.test(
+    trimmed,
+  );
+}
+
+/** Heuristic for whether a message should trigger knowledge and web retrieval. */
 export function looksFactual(text: string): boolean {
+  if (isSmallTalk(text)) return false;
   const trimmed = text.trim().toLowerCase();
   if (!trimmed) return false;
   if (trimmed.includes('?')) return true;
@@ -70,30 +84,33 @@ export function truncateWords(text: string, words: number): string {
   return `${parts.slice(0, words).join(' ')}…`;
 }
 
+function renderChatTurn(message: ChatMessage): string {
+  if (message.role === 'user') return `### Instruction:\n${truncateWords(message.content, 60)}`;
+  return `### Response:\n${truncateWords(message.content, 80)}`;
+}
+
 export function buildPrompt(args: BuildPromptArgs): PromptBuild {
   const { messages, knowledge, tokenizer, maxTokens, mode } = args;
   const lastUser = [...messages].reverse().find((m) => m.role === 'user');
   const question = (lastUser?.content ?? '').trim();
-  const priorTurns = messages.slice(0, messages.lastIndexOf(lastUser as ChatMessage));
+  const priorTurns = lastUser ? messages.slice(0, messages.lastIndexOf(lastUser)) : [];
 
   let passages = knowledge.slice(0, 2);
-  let history = priorTurns.slice(-4);
+  let history = priorTurns.slice(-6);
   let text = '';
   let ids: number[] = [];
 
   const render = (): string => {
-    // The corpus uses SQuAD/GSM8K style "Question: … / Answer:" turns, so the
-    // prompt uses the same literal wording. ("Q:" put the model out of
-    // distribution and made it continue with a new drill instead of an answer.)
-    const followUp = history.length
-      ? history.map((t) => `${t.role === 'user' ? 'Question' : 'Answer'}: ${truncateWords(t.content, 24)}`).join('\n') + '\n'
-      : '';
     if (mode === 'continuation') {
-      return followUp ? `${followUp}${question}` : question;
+      return question;
     }
-    const context = passages.map((p) => truncateWords(p.text, 60)).join(' ');
-    const asked = `${followUp}Question: ${question}\nAnswer:`;
-    return context ? `${context}\n\n${asked}` : asked;
+    const earlier = history.length
+      ? `${history.map(renderChatTurn).join('\n\n')}\n\n`
+      : '';
+    const context = mode === 'qa' && passages.length
+      ? `\n### Context:\n${passages.map((p) => truncateWords(p.text, 70)).join('\n\n')}`
+      : '';
+    return `${earlier}### Instruction:\n${question}${context}\n### Response:\n`;
   };
 
   // Shrink context until the prompt fits the window.
@@ -110,7 +127,7 @@ export function buildPrompt(args: BuildPromptArgs): PromptBuild {
       continue;
     }
     if (passages.length === 1) {
-      passages = [{ ...passages[0], text: truncateWords(passages[0].text, Math.max(12, 60 - attempt * 8)) }];
+      passages = [{ ...passages[0], text: truncateWords(passages[0].text, Math.max(12, 70 - attempt * 10)) }];
       continue;
     }
     // Last resort: keep the tail of the question itself.
@@ -155,4 +172,9 @@ export function looksRepetitive(text: string): boolean {
   const counts = new Map<string, number>();
   for (const w of tail) counts.set(w, (counts.get(w) ?? 0) + 1);
   return Math.max(...counts.values()) >= 6;
+}
+
+/** True when the model started a new training example instead of finishing this one. */
+export function looksDrifted(text: string): boolean {
+  return /\n\s*#{0,3}\s*(Instruction|Question|Response|Context):\s*\n/.test(`\n${text.slice(6)}`);
 }

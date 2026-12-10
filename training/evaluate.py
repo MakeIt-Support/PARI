@@ -24,25 +24,34 @@ from model import PariConfig, PariLM  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# The same instruction wording the app sends, so the samples show what a user
+# would actually see. Nothing is retried or filtered.
 PROBES = [
-    ("story", "Once upon a time"),
-    ("story", "The little robot wanted"),
-    ("instruction", "### Instruction:\nWhy is the sky blue?\n### Response:\n"),
-    ("instruction", "### Instruction:\nWhat is a neural network?\n### Response:\n"),
-    ("ocr-qa", "Q: What is a river?\nAnswer:"),
-    ("ocr-qa", "Q: What is the capital of France?\nAnswer:"),
-    ("arithmetic", "Question: What is 47 * 12?\nAnswer:"),
-    ("arithmetic", "Question: What is 512 + 389?\nAnswer:"),
-    ("word-problem", "Question: A shop has 12 apples and sells 5. How many are left?\nAnswer:"),
+    ("story", "### Instruction:\nWrite a short story about a small robot.\n### Response:\n"),
+    ("explanation", "### Instruction:\nWhy is the sky blue?\n### Response:\n"),
+    ("explanation", "### Instruction:\nWhat is a neural network?\n### Response:\n"),
+    ("knowledge", "### Instruction:\nWhat is the capital of France?\n### Response:\n"),
+    ("conversation", "### Instruction:\nHello, how are you?\n### Response:\n"),
+    ("conversation", "### Instruction:\nWho are you?\n### Response:\n"),
+    ("word-problem", "### Instruction:\nA shop has 12 apples and sells 5. How many are left?\n### Response:\n"),
+    ("arithmetic", "### Instruction:\nWhat is 47 times 12?\n### Response:\n"),
+    ("arithmetic", "### Instruction:\nWhat is 512 plus 389?\n### Response:\n"),
 ]
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--checkpoint", default=os.path.join(ROOT, "training/checkpoints/pari-tiny-v1/best.pt"))
+    ap.add_argument("--checkpoint", default=os.path.join(ROOT, "training/checkpoints/pari-base-v3/best.pt"))
     ap.add_argument("--out", default=os.path.join(ROOT, "public/weights/evaluation.json"))
     ap.add_argument("--max-tokens", type=int, default=60)
+    ap.add_argument("--data-root", default=None, help="v3 data directory; inferred from the checkpoint when omitted")
+    ap.add_argument("--tokenizer", default=None)
     args = ap.parse_args()
+
+    data_root = args.data_root
+    if data_root is None:
+        data_root = os.path.join(ROOT, "training/data/v3") if "v3" in args.checkpoint else os.path.join(ROOT, "training/data")
+    tokenizer_path = args.tokenizer or os.path.join(data_root, "tokenizer/tokenizer.raw.json")
 
     from tokenizers import Tokenizer
 
@@ -53,7 +62,7 @@ def main() -> None:
     model.eval()
     torch.set_num_threads(max(1, os.cpu_count() or 1))
 
-    val = np.memmap(os.path.join(ROOT, "training/data/tokens/val.bin"), dtype=np.uint16, mode="r")
+    val = np.memmap(os.path.join(data_root, "tokens/val.bin"), dtype=np.uint16, mode="r")
     seq = cfg.max_seq_len
     batch = 8
     windows = min(200, max(1, (len(val) - 1) // seq))
@@ -76,7 +85,7 @@ def main() -> None:
     ppl = math.exp(min(val_loss, 20))
     print(f"[eval] held-out loss {val_loss:.4f} · perplexity {ppl:.2f} over {total_tokens:,} tokens")
 
-    raw = Tokenizer.from_file(os.path.join(ROOT, "training/data/tokenizer/tokenizer.raw.json"))
+    raw = Tokenizer.from_file(tokenizer_path)
     eos = 3
     samples = []
     for kind, prompt in PROBES:

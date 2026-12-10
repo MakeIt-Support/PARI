@@ -189,6 +189,7 @@ def main() -> None:
     ap.add_argument("--version", default="v1")
     ap.add_argument("--display-name", default=None)
     ap.add_argument("--quantize", choices=["none", "int8"], default="none")
+    ap.add_argument("--data-root", default=None, help="v3 data directory; inferred from the checkpoint when omitted")
     args = ap.parse_args()
 
     if not os.path.exists(args.checkpoint):
@@ -268,7 +269,10 @@ def main() -> None:
         quantization = "int8 dynamic (MatMul/MatMulInteger)"
 
     # Copy the tokenizer next to the weights so the app needs one directory.
-    tok_src = os.path.join(ROOT, "training/data/tokenizer/tokenizer.json")
+    data_root = args.data_root or (
+        os.path.join(ROOT, "training/data/v3") if "v3" in args.checkpoint else os.path.join(ROOT, "training/data")
+    )
+    tok_src = os.path.join(data_root, "tokenizer/tokenizer.json")
     tok_dst = os.path.join(args.out_dir, "tokenizer.json")
     with open(tok_src, "r", encoding="utf-8") as fh:
         tok = json.load(fh)
@@ -303,7 +307,7 @@ def main() -> None:
     tcfg = (summary.get("config") or {}).get("training") or ckpt.get("training") or {}
 
     data_meta = {}
-    tokens_meta = os.path.join(ROOT, "training/data/tokens/meta.json")
+    tokens_meta = os.path.join(data_root, "tokens/meta.json")
     if os.path.exists(tokens_meta):
         with open(tokens_meta, "r", encoding="utf-8") as fh:
             meta = json.load(fh)
@@ -355,7 +359,7 @@ def main() -> None:
             "context": cfg.max_seq_len,
             "hardware": "CPU (2 vCPU cloud sandbox), PyTorch CPU",
             "init": "random (no pretrained weights)",
-            "dataset_provenance": os.path.join("training/data/tokens/meta.json"),
+            "dataset_provenance": os.path.relpath(tokens_meta, ROOT),
             "completed_at": summary.get("completed_at"),
             "history": summary.get("history", []),
             "data": data_meta,

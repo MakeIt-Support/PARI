@@ -25,12 +25,21 @@ export const EMPTY_METRICS: SessionMetrics = {
 };
 
 export async function loadMetrics(): Promise<SessionMetrics> {
-  const stored = await idbGet<SessionMetrics>('settings', KEY);
-  return stored ?? { ...EMPTY_METRICS };
+  try {
+    const stored = await idbGet<SessionMetrics>('settings', KEY);
+    return stored ?? { ...EMPTY_METRICS };
+  } catch {
+    return { ...EMPTY_METRICS };
+  }
 }
 
 export async function saveMetrics(metrics: SessionMetrics): Promise<void> {
-  await idbPut('settings', KEY, metrics);
+  // Metrics are a convenience. A locked store must not fail a generation.
+  try {
+    await idbPut('settings', KEY, metrics);
+  } catch {
+    // Kept in memory for this session.
+  }
 }
 
 export function averageSpeed(metrics: SessionMetrics): number | null {

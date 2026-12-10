@@ -169,9 +169,23 @@ export function boot() {
     bootPromise = (async () => {
       const cardPath = findFile('public', 'weights', 'model-card.json');
       const tokPath = findFile('public', 'weights', 'tokenizer.json');
+      // The catalog names the active weights file, so a new export does not
+      // need a code change here or an environment variable on the host.
+      let activeWeights = process.env.PARI_WEIGHTS ?? null;
+      if (!activeWeights) {
+        const catalogPath = findFile('public', 'weights', 'models.json');
+        if (catalogPath) {
+          try {
+            const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
+            activeWeights = catalog?.models?.[0]?.weights ?? null;
+          } catch {
+            activeWeights = null;
+          }
+        }
+      }
       const onnxPath = process.env.PARI_WEIGHTS_PATH
         ? findFile(process.env.PARI_WEIGHTS_PATH) ?? process.env.PARI_WEIGHTS_PATH
-        : findFile('public', 'weights', process.env.PARI_WEIGHTS ?? 'pari-base-v2.onnx');
+        : findFile('public', 'weights', activeWeights ?? 'pari-base-v3.onnx');
       if (!cardPath || !tokPath || !onnxPath || !existsSync(onnxPath)) {
         throw new Error(
           `PARI weights are not available in this deployment (card=${Boolean(cardPath)}, tokenizer=${Boolean(
@@ -369,16 +383,20 @@ export function buildPrompt({ messages, prompt, mode }) {
   const history = Array.isArray(messages) ? messages : [];
   const last = prompt ?? [...history].reverse().find((m) => m.role === 'user')?.content ?? '';
   const question = String(last).trim().slice(0, 2000);
-  const effectiveMode = mode ?? (question.includes('?') ? 'qa' : 'continuation');
+  const creative = /^(write|compose|continue|finish|tell me a story|make up|imagine)\b/i.test(question);
+  const effectiveMode = mode ?? (creative ? 'continuation' : 'chat');
   if (effectiveMode === 'continuation') return { text: question, mode: effectiveMode };
 
-  const prior = history.slice(0, Math.max(0, history.length - 1)).slice(-4);
-  const followUp = prior
-    .map(
-      (m) =>
-        `${m.role === 'user' ? 'Question' : 'Answer'}: ${String(m.content).trim().split(/\s+/).slice(0, 24).join(' ')}`,
+  // The v3 corpus is mostly the Alpaca shape, so the API uses the same literal
+  // wording: "### Instruction:" then "### Response:".
+  const prior = history.slice(0, Math.max(0, history.length - 1)).slice(-3);
+  const earlier = prior
+    .map((m) =>
+      m.role === 'user'
+        ? `### Instruction:\n${String(m.content).trim().split(/\s+/).slice(0, 60).join(' ')}`
+        : `### Response:\n${String(m.content).trim().split(/\s+/).slice(0, 80).join(' ')}`,
     )
-    .join('\n');
-  const text = followUp ? `${followUp}\nQuestion: ${question}\nAnswer:` : `Question: ${question}\nAnswer:`;
+    .join('\n\n');
+  const text = `${earlier ? `${earlier}\n\n` : ''}### Instruction:\n${question}\n### Response:\n`;
   return { text, mode: effectiveMode };
 }

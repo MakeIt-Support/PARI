@@ -8,17 +8,19 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 process.env.PARI_KEY_STORE = 'file';
 
-// Prefer the current production export; fall back to the first checkpoint that
-// has weights on disk so the test still covers real inference before an export.
+// Use the weights file named by the shipped catalog, so this test always runs
+// the model the site actually serves.
 if (!process.env.PARI_WEIGHTS) {
-  const preferred = existsSync('public/weights/pari-base-v2.onnx')
-    ? 'pari-base-v2.onnx'
-    : 'pari-tiny-v1.onnx';
-  process.env.PARI_WEIGHTS = preferred;
+  const catalog = JSON.parse(readFileSync('public/weights/models.json', 'utf8'));
+  const weights = catalog.models[0].weights;
+  if (!existsSync(`public/weights/${weights}`)) {
+    throw new Error(`The model catalog names ${weights}, which is not on disk. Export it first.`);
+  }
+  process.env.PARI_WEIGHTS = weights;
 }
 
 const { default: handler } = await import('../netlify/functions/api.mjs');

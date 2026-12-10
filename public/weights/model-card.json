@@ -1,12 +1,12 @@
 {
-  "name": "PARI Base",
-  "id": "pari-base-v2",
-  "version": "v2",
+  "name": "Pari Base",
+  "id": "pari-base-v3",
+  "version": "v3",
   "architecture": "decoder-only Transformer \u00b7 RoPE \u00b7 multi-head causal self-attention \u00b7 LayerNorm \u00b7 tied embeddings",
-  "weights_file": "pari-base-v2.onnx",
+  "weights_file": "pari-base-v3.onnx",
   "tokenizer_file": "tokenizer.json",
-  "weights_bytes": 10244337,
-  "weights_sha256": "9a5ee7cb6a05041bd0a18c7dc0a62010df50c984671c09696afc1b762668fd77",
+  "weights_bytes": 10244338,
+  "weights_sha256": "b4116177cb5ee2048568a41d2f8c8095db50c360dc494904ef7e379dc148c0f6",
   "quantization": "int8 dynamic (MatMul/MatMulInteger)",
   "parameters": 8691840,
   "vocab_size": 4096,
@@ -24,134 +24,164 @@
   },
   "training": {
     "status": "trained",
-    "steps": 1600,
-    "max_steps": 1700,
-    "tokens_seen": 6963200,
-    "train_loss": 3.3482,
-    "val_loss": 3.37707,
-    "val_perplexity": 29.285,
+    "steps": 2850,
+    "max_steps": 2850,
+    "tokens_seen": 11673600,
+    "train_loss": 3.384,
+    "val_loss": 3.5736,
+    "val_perplexity": 35.6,
     "optimizer": "AdamW",
-    "learning_rate": 0.0008,
+    "learning_rate": 0.00025,
     "batch_size": 16,
     "grad_accum_steps": 1,
-    "warmup_steps": 80,
+    "warmup_steps": 25,
     "tokens_per_step": 4096,
     "context": 256,
-    "hardware": "CPU (2 vCPU cloud sandbox), PyTorch CPU",
-    "init": "random (no pretrained weights)",
-    "dataset_provenance": "training/data/tokens/meta.json",
-    "completed_at": "2026-11-27T14:15:16.968778+00:00",
+    "hardware": "CPU (2 vCPU cloud sandbox), PyTorch CPU, 2,100 tokens/s",
+    "init": "random for the base stage; the instruction stage starts from the base stage weights",
+    "dataset_provenance": "training/data/v3/tokens/meta.json",
+    "completed_at": "2026-12-10T08:43:23.654089+00:00",
     "history": [
       {
-        "step": 200,
-        "train_loss": 4.6860785484313965,
-        "val_loss": 4.7258375485738116
+        "step": 75,
+        "train_loss": 3.54054,
+        "val_loss": 3.70568
       },
       {
-        "step": 400,
-        "train_loss": 4.06331205368042,
-        "val_loss": 4.221659163633983
+        "step": 150,
+        "train_loss": 3.39908,
+        "val_loss": 3.67249
       },
       {
-        "step": 600,
-        "train_loss": 3.543231248855591,
-        "val_loss": 3.927298665046692
+        "step": 225,
+        "train_loss": 3.29915,
+        "val_loss": 3.63836
       },
       {
-        "step": 800,
-        "train_loss": 3.9666404724121094,
-        "val_loss": 3.7360626657803855
+        "step": 300,
+        "train_loss": 3.49284,
+        "val_loss": 3.60822
       },
       {
-        "step": 1000,
-        "train_loss": 3.4510037899017334,
-        "val_loss": 3.604041854540507
+        "step": 375,
+        "train_loss": 3.35047,
+        "val_loss": 3.5857
       },
       {
-        "step": 1200,
-        "train_loss": 3.5115768909454346,
-        "val_loss": 3.493268291155497
-      },
-      {
-        "step": 1400,
-        "train_loss": 3.5069785118103027,
-        "val_loss": 3.420831084251404
-      },
-      {
-        "step": 1600,
-        "train_loss": 3.489229679107666,
-        "val_loss": 3.377074678738912
+        "step": 450,
+        "train_loss": 3.37968,
+        "val_loss": 3.57359
       }
     ],
     "data": {
-      "train_tokens": 16636862,
-      "val_tokens": 349556,
+      "train_tokens": 12526180,
+      "val_tokens": 351020,
+      "mixture": {
+        "tinystories": 0.1826,
+        "wikipedia-simple": 0.267,
+        "alpaca": 0.1879,
+        "dolly-15k": 0.1332,
+        "squad": 0.134,
+        "gsm8k": 0.0803,
+        "arithmetic-drills": 0.0146,
+        "pari-curated": 0.0006
+      },
       "sources": [
         {
           "id": "tinystories",
-          "license": "CDLA-Sharing-1.0",
-          "domain": "english / narrative / early reading",
-          "docs": 21379,
+          "license": "",
+          "domain": "",
+          "docs": 0,
           "status": "ready"
         },
         {
           "id": "wikipedia-simple",
-          "license": "CC BY-SA 3.0 / GFDL",
-          "domain": "general knowledge / encyclopaedic",
-          "docs": 2998,
+          "license": "",
+          "domain": "",
+          "docs": 0,
           "status": "ready"
         },
         {
           "id": "alpaca",
-          "license": "Apache-2.0",
-          "domain": "instruction following / general tasks",
-          "docs": 19246,
+          "license": "",
+          "domain": "",
+          "docs": 0,
           "status": "ready"
         },
         {
           "id": "dolly-15k",
-          "license": "CC BY-SA 3.0",
-          "domain": "conversational instructions",
-          "docs": 6640,
+          "license": "",
+          "domain": "",
+          "docs": 0,
           "status": "ready"
         },
         {
           "id": "squad",
-          "license": "CC BY-SA 4.0",
-          "domain": "reading comprehension / QA",
-          "docs": 6658,
+          "license": "",
+          "domain": "",
+          "docs": 0,
           "status": "ready"
         },
         {
           "id": "gsm8k",
-          "license": "MIT",
-          "domain": "mathematics / word problems",
-          "docs": 6239,
+          "license": "",
+          "domain": "",
+          "docs": 0,
           "status": "ready"
         },
         {
           "id": "arithmetic-drills",
-          "license": "generated locally (CC0)",
-          "domain": "arithmetic drills / worked decimal arithmetic",
-          "docs": 7939,
+          "license": "",
+          "domain": "",
+          "docs": 0,
+          "status": "ready"
+        },
+        {
+          "id": "pari-curated",
+          "license": "",
+          "domain": "",
+          "docs": 0,
           "status": "ready"
         }
       ]
-    }
+    },
+    "val_loss_note": "validation shard of the instruction stage (chat text only)",
+    "stages": [
+      {
+        "stage": "base",
+        "run": "pari-base-v3",
+        "steps": 2400,
+        "tokens_seen": 9830400,
+        "best_val_loss": 3.0924,
+        "best_val_perplexity": 22.03,
+        "data": "Wikipedia, Alpaca, TinyStories, SQuAD, Dolly, GSM8K and a hand written set"
+      },
+      {
+        "stage": "instruction",
+        "run": "pari-chat-v3",
+        "steps": 450,
+        "tokens_seen": 1843200,
+        "best_val_loss": 3.5736,
+        "best_val_perplexity": 35.6,
+        "data": "Alpaca, Dolly and the hand written set only"
+      }
+    ]
   },
   "knowledge": {
     "note": "Retrieved documents are supplied as context at inference time. They are not baked into the neural weights."
   },
   "honesty": [
     "All weights here were produced by training the architecture in training/model.py from random initialisation.",
-    "Capabilities are limited by model size and the number of tokens actually processed; the metrics above are measured, not estimated.",
+    "The shipped weights are a two stage run: a base pass over a mixed corpus, then a short instruction pass over conversation text only.",
+    "Capabilities are limited by model size and by the number of tokens actually processed; the metrics above are measured, not estimated.",
+    "A held-out probe score is published in score.json. It shows the model answering 3 of 12 fixed prompts, so factual questions still need a retrieved passage or the calculator.",
     "PARI is not comparable to frontier models such as GPT-4, Gemini or Claude."
   ],
-  "exported_at": "2026-11-28T02:32:50.171636+00:00",
+  "exported_at": "2026-12-10T08:49:16.102354+00:00",
   "onnx_check": {
     "verified": true,
-    "max_prefill_error": 0.1737804412841797,
-    "max_step_error": 0.13044261932373047,
+    "max_prefill_error": 0.29494571685791016,
+    "max_step_error": 0.17577052116394043,
     "top1_agreement": 1.0,
     "tolerance": 0.75,
     "verified_against": "PyTorch checkpoint"

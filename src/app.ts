@@ -1,16 +1,26 @@
 /**
  * PARI application controller.
  *
- * Owns the engine lifecycle, conversation state, knowledge retrieval and the
- * chat view. All inference is local: `PariEngine` runs the ONNX graph on
- * WebGPU/WASM, and this file never calls a remote AI service.
+ * Owns the engine lifecycle, conversation state, projects, knowledge retrieval
+ * and the chat view. All inference is local: `PariEngine` runs the ONNX graph on
+ * WebGPU/WASM, and this file never calls a remote AI service. Two optional
+ * network calls exist and both are off until the user asks for them: the model
+ * weight download, and the live web search tool.
  */
 
 import { detectDevice, executionLabel, type DeviceCaps } from './engine/device';
 import { listModels, PariEngine, type LoadProgress, type ModelCard, type ModelInfo } from './engine/model';
 import { generate } from './engine/generate';
-import { buildPrompt, looksFactual, looksRepetitive, type ChatMessage } from './engine/prompt';
-import { KnowledgeBase, type SearchHit } from './knowledge/index';
+import {
+  buildPrompt,
+  isCreativeRequest,
+  looksDrifted,
+  looksFactual,
+  looksRepetitive,
+  type ChatMessage,
+  type PromptMode,
+} from './engine/prompt';
+import { KnowledgeBase, tokenizeForSearch, type SearchHit } from './knowledge/index';
 import {
   ConversationStore,
   loadSetting,
@@ -30,6 +40,7 @@ import { require$, el, toast, openModal, escapeHtml } from './ui/dom';
 import { encodeText, decodeNumbers, formatEncoding } from './encoding/pari-encoding';
 import { storageEstimate } from './engine/cache';
 import { findCalculator } from './tools/calculator';
+import { webSearch, type WebPassage } from './tools/websearch';
 import { renderApiView } from './ui/api-view';
 
 const BASE = import.meta.env.BASE_URL;
@@ -37,10 +48,10 @@ const BASE = import.meta.env.BASE_URL;
 type View = 'chat' | 'dashboard' | 'knowledge' | 'encoding' | 'api';
 
 const EXAMPLE_PROMPTS: { label: string; text: string }[] = [
-  { label: 'Short story', text: 'Tell me a story about a small robot who wants a friend.' },
+  { label: 'Explain', text: 'What is a neural network?' },
   { label: 'Science', text: 'Why is the sky blue?' },
-  { label: 'Explanation', text: 'What is a neural network?' },
-  { label: 'Arithmetic', text: 'What is 47 * 12?' },
+  { label: 'Maths', text: 'A shop has 12 apples and sells 5. How many are left?' },
+  { label: 'Writing', text: 'Write a short story about a small robot who wants a friend.' },
 ];
 
 export class PariApp {
@@ -70,15 +81,29 @@ export class PariApp {
   private storage: { usage: number; quota: number } | null = null;
   private paintPending = false;
   private loading: Promise<void> | null = null;
+  private historyQuery = '';
+  private storageError: string | null = null;
 
   async init(): Promise<void> {
-    this.settings = { ...DEFAULT_SETTINGS, ...(await loadSetting<Partial<Settings>>('settings', {})) };
-    this.metrics = await loadMetrics();
+    // A blocked upgrade, a locked profile or a private window must not stop the
+    // chat from loading. Without storage the session runs from memory and the
+    // user is told so.
+    try {
+      this.settings = { ...DEFAULT_SETTINGS, ...(await loadSetting<Partial<Settings>>('settings', {})) };
+      this.metrics = await loadMetrics();
+      await this.store.load();
+    } catch (error) {
+      this.storageError = error instanceof Error ? error.message : String(error);
+    }
     this.applyTheme();
-
-    await this.store.load();
+    if (this.storageError) {
+      this.setStatus(`Local storage is unavailable, so history is not saved: ${this.storageError}`);
+    }
     this.bindEvents();
+    this.renderProjects();
     this.renderConvoList();
+    this.renderKnowledgeToggle();
+    this.renderWebToggle();
 
     this.caps = await detectDevice();
     this.setEngineChip('idle', 'Model not loaded');
@@ -92,6 +117,10 @@ export class PariApp {
       this.models = await listModels();
       this.currentModel = this.models.find((m) => m.id === this.settings.modelId) ?? this.models[0] ?? null;
       if (this.currentModel) this.settings.modelId = this.currentModel.id;
+      if (this.currentModel) {
+        const label = this.currentModel.label.split(' · ')[0];
+        require$('#brand-sub').textContent = `${label} · on-device`;
+      }
     } catch (error) {
       this.setStatus(`Model catalog unavailable: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -100,17 +129,20 @@ export class PariApp {
       this.openConversation(this.store.list()[0].id);
     }
 
-    if (this.settings.autoLoadModel && this.currentModel) {
+    // The landing page links here with ?start=1 when the visitor pressed the
+    // start button, so the weights are imported straight away.
+    const wantsStart = new URLSearchParams(window.location.search).has('start');
+    if ((wantsStart || this.settings.autoLoadModel) && this.currentModel) {
       void this.loadModel();
     } else {
-      this.setStatus('Model not loaded — press “Load model” to start.');
+      this.setStatus('Model not loaded. Press Train PARI to import the weights on this device.');
     }
   }
 
   // ------------------------------------------------------------------ events
 
   private bindEvents(): void {
-    require$('#new-chat').addEventListener('click', () => this.newChat());
+    require$('#new-chat').addEventListener('click', () => void this.newChat());
 
     document.querySelectorAll<HTMLButtonElement>('.nav-item').forEach((button) => {
       button.addEventListener('click', () => this.setView(button.dataset.view as View));
@@ -121,6 +153,13 @@ export class PariApp {
     require$('#engine-chip').addEventListener('click', () => {
       if (this.engine) this.setView('dashboard');
       else void this.loadModel();
+    });
+    require$('#new-project').addEventListener('click', () => void this.createProjectFlow());
+    require$('#project-btn').addEventListener('click', () => this.openProjectPicker());
+
+    require$('#history-search').addEventListener('input', (event) => {
+      this.historyQuery = (event.target as HTMLInputElement).value;
+      this.renderConvoList();
     });
 
     require$('#menu-btn').addEventListener('click', () => this.toggleSidebar(true));
@@ -155,7 +194,13 @@ export class PariApp {
       this.settings.useKnowledge = !this.settings.useKnowledge;
       void saveSetting('settings', this.settings);
       this.renderKnowledgeToggle();
-      toast(this.settings.useKnowledge ? 'Knowledge retrieval on' : 'Knowledge retrieval off');
+      toast(this.settings.useKnowledge ? 'Local knowledge index on' : 'Local knowledge index off');
+    });
+    require$('#web-toggle').addEventListener('click', () => {
+      this.settings.webSearch = !this.settings.webSearch;
+      void saveSetting('settings', this.settings);
+      this.renderWebToggle();
+      toast(this.settings.webSearch ? 'Web search on: questions leave the device for Wikipedia' : 'Web search off');
     });
 
     require$('#load-cancel').addEventListener('click', () => this.abort?.abort());
@@ -175,7 +220,11 @@ export class PariApp {
       const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
       if (action === 'copy') void this.copyLastAssistant();
       if (action === 'regenerate') void this.regenerate();
-      if (action === 'retry-model') void this.loadModel();
+      if (action === 'retry-model' || action === 'train') void this.loadModel();
+      if (action === 'example') {
+        const text = target.closest<HTMLElement>('[data-prompt]')?.dataset.prompt;
+        if (text) void this.send(text);
+      }
       if (action === 'show-source') {
         const convo = this.store.current();
         const messageId = target.closest<HTMLElement>('[data-message-id]')?.dataset.messageId;
@@ -184,8 +233,6 @@ export class PariApp {
         const source = message?.meta?.retrieved?.[index];
         if (source) this.showSource(source);
       }
-      const promptCard = target.closest<HTMLElement>('.prompt-card');
-      if (promptCard?.dataset.prompt) void this.send(promptCard.dataset.prompt);
     });
   }
 
@@ -214,8 +261,8 @@ export class PariApp {
     if (!model) return;
     const controller = new AbortController();
     this.abort = controller;
-    this.setEngineChip('busy', 'Loading PARI…');
-    this.showLoadPanel('Loading PARI', 'Preparing…');
+    this.setEngineChip('busy', 'Training PARI on this device');
+    this.showLoadPanel('Train PARI on this device', 'Preparing the download');
     try {
       const engine = await PariEngine.load(model, {
         caps: this.caps,
@@ -225,19 +272,41 @@ export class PariApp {
       this.engine = engine;
       this.card = engine.card;
       this.engineLoadedAt = Date.now();
+
+      // Real warm-up work: one forward pass over a fixed prompt so the first
+      // token of the first answer is not the slowest one. Nothing is invented
+      // here; if the pass fails the load is reported as failed.
+      require$('#load-msg').textContent = 'Warming up the model';
+      require$('#load-detail').textContent = 'first forward pass';
+      const warm = buildPrompt({
+        messages: [{ role: 'user', content: 'Hello, how are you?' }],
+        knowledge: [],
+        tokenizer: engine.tokenizer,
+        maxTokens: 48,
+        mode: 'chat',
+      });
+      let warmTokens = 0;
+      for await (const event of generate(engine, {
+        promptIds: warm.ids,
+        sampling: { temperature: 0.7, topK: 40, topP: 0.9, repetitionPenalty: 1.1, maxTokens: 2, minTokens: 1 },
+        signal: controller.signal,
+      })) {
+        if (event.type === 'token') warmTokens += 1;
+      }
+
       this.hideLoadPanel();
       this.setEngineChip('ready', `${engine.card.name} ${engine.card.version} · ${executionLabel(this.caps, engine.backend)}`);
       this.setBackendBadge(engine.backend);
       void this.refreshStorage();
-      toast(`PARI loaded on ${executionLabel(this.caps, engine.backend)}`);
-      this.setStatus('');
+      toast(`PARI is ready on ${executionLabel(this.caps, engine.backend)}`);
+      this.setStatus(`Warm up produced ${warmTokens} tokens. The model is ready.`);
       this.showEmptyStateIfEmpty();
       if (this.view === 'dashboard') this.renderCurrentView();
     } catch (error) {
       this.hideLoadPanel();
       if (error instanceof DOMException && error.name === 'AbortError') {
         this.setEngineChip('idle', 'Model not loaded');
-        this.setStatus('Model loading cancelled.');
+        this.setStatus('Import cancelled.');
         return;
       }
       const message = error instanceof Error ? error.message : String(error);
@@ -287,17 +356,17 @@ export class PariApp {
     require$('#loadpanel').hidden = true;
   }
 
-  // ------------------------------------------------------------------ chat
+  // ------------------------------------------------------------------ chats
 
   private async ensureConversation(): Promise<Conversation> {
     const current = this.store.current();
     if (current) return current;
-    return this.store.create('New conversation');
+    return this.store.create('New chat');
   }
 
-  private newChat(): void {
+  private async newChat(): Promise<void> {
     this.stop();
-    this.store.currentId = null;
+    await this.store.create('New chat');
     this.setView('chat');
     this.showEmptyState();
     this.renderConvoList();
@@ -311,6 +380,7 @@ export class PariApp {
     this.setView('chat');
     this.renderConversation();
     this.renderConvoList();
+    this.renderProjectButton();
     this.toggleSidebar(false);
   }
 
@@ -319,7 +389,7 @@ export class PariApp {
     if (!this.engine) {
       await this.loadModel();
       if (!this.engine) {
-        this.setStatus('PARI is not loaded, so there is nothing to run. Try loading the model again.');
+        this.setStatus('PARI is not loaded, so there is nothing to run. Press Train PARI to import the weights.');
         return;
       }
     }
@@ -355,7 +425,7 @@ export class PariApp {
       });
       await this.store.save(convo);
       this.renderConversation();
-      this.setStatus('Answered by the calculator tool — PARI\'s network was not called for this one.');
+      this.setStatus('Answered by the calculator tool. The network was not called for this one.');
       return;
     }
 
@@ -383,15 +453,42 @@ export class PariApp {
     const history: ChatMessage[] = convo.messages.map((m) => ({ role: m.role, content: m.content }));
     const lastUser = [...history].reverse().find((m) => m.role === 'user');
     const factual = Boolean(lastUser && looksFactual(lastUser.content));
+    const creative = Boolean(lastUser && isCreativeRequest(lastUser.content));
+    const mode: PromptMode = factual ? 'qa' : creative ? 'continuation' : 'chat';
+
     let hits: SearchHit[] = [];
-    if (this.settings.useKnowledge && factual && lastUser && this.knowledge.ready) {
-      this.setStatus('Searching the knowledge index…');
-      hits = this.knowledge.search(lastUser.content, this.settings.knowledgeTopN);
+    let webPassages: WebPassage[] = [];
+    if (lastUser && factual) {
+      // One common word is not a question. Without this guard a greeting could
+      // pull in an unrelated article and push the model off topic.
+      const searchable = tokenizeForSearch(lastUser.content).length >= 2;
+      if (this.settings.useKnowledge && this.knowledge.ready && searchable) {
+        this.setStatus('Searching the local knowledge index');
+        hits = this.knowledge.search(lastUser.content, this.settings.knowledgeTopN);
+      }
+      if (this.settings.webSearch) {
+        this.setStatus('Searching the web (Wikipedia)');
+        try {
+          webPassages = await webSearch(lastUser.content, 2, this.abort?.signal);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          this.setStatus(`Web search failed: ${message}. Answering from the model only.`);
+        }
+      }
     }
 
-    const prompt = buildPrompt({
-      messages: history,
-      knowledge: hits.map((h) => ({
+    const passages = [
+      ...webPassages.map((passage) => ({
+        id: passage.id,
+        title: passage.title,
+        text: passage.text,
+        source: passage.source,
+        url: passage.url,
+        license: passage.license,
+        score: 1,
+        via: 'web' as const,
+      })),
+      ...hits.map((h) => ({
         id: h.doc.id,
         title: h.doc.title,
         text: h.doc.text,
@@ -399,10 +496,16 @@ export class PariApp {
         url: h.doc.url,
         license: h.doc.license,
         score: h.score,
+        via: 'local' as const,
       })),
+    ];
+
+    const prompt = buildPrompt({
+      messages: history,
+      knowledge: passages,
       tokenizer: engine.tokenizer,
       maxTokens: Math.max(24, ctx - sampling.maxTokens - 4),
-      mode: factual ? 'qa' : 'continuation',
+      mode,
     });
 
     const assistant: ChatMessageRecord = {
@@ -414,15 +517,18 @@ export class PariApp {
         modelId: engine.card.id,
         backend: engine.backend,
         promptTokens: prompt.promptTokens,
-        retrieved: hits.map((h) => ({
-          id: h.doc.id,
-          title: h.doc.title,
-          url: h.doc.url,
-          source: h.doc.source,
-          license: h.doc.license,
-          snippet: h.snippet,
-          score: h.score,
-        })),
+        retrieved: passages
+          .filter((p) => prompt.usedPassages.some((used) => used.id === p.id))
+          .map<SourceRef>((p) => ({
+            id: p.id,
+            title: p.title,
+            url: p.url,
+            source: p.source,
+            license: p.license,
+            snippet: p.text.slice(0, 360),
+            score: p.score,
+            via: p.via,
+          })),
         usedKnowledge: prompt.usedPassages.length > 0,
       },
     };
@@ -445,19 +551,19 @@ export class PariApp {
     let tokensPerSecond = 0;
     let completionTokens = 0;
     let seconds = 0;
-    let primed = 0;
     let producedCount = 0;
     const generationStarted = performance.now();
 
     try {
       this.setStatus(
-        `Priming ${prompt.promptTokens} prompt tokens${hits.length ? ` · ${hits.length} knowledge passage${hits.length > 1 ? 's' : ''}` : ''}…`,
+        `Priming ${prompt.promptTokens} prompt tokens${webPassages.length ? ` · ${webPassages.length} web result${webPassages.length > 1 ? 's' : ''}` : ''}${
+          hits.length ? ` · ${hits.length} local passage${hits.length > 1 ? 's' : ''}` : ''
+        }`,
       );
       for await (const event of generate(engine, {
         promptIds: prompt.ids,
         sampling,
         signal: controller.signal,
-        onPromptPrimed: (n) => (primed = n),
       })) {
         if (event.type === 'token') {
           producedCount += 1;
@@ -468,10 +574,9 @@ export class PariApp {
             this.scrollToBottom();
           }
           // Stop early on degenerate output: a repeat loop, the broken
-          // arithmetic markup ("<<…>>"), or a fresh "Question:" line, which
-          // means the model started a new training example instead of finishing
-          // this answer.
-          const drifted = /\n\s*(Question|Q|Instruction):/.test(text.slice(8));
+          // arithmetic markup, or a fresh training example header, which means
+          // the model started a new example instead of finishing this answer.
+          const drifted = looksDrifted(text);
           if (looksRepetitive(text) || (text.match(/<</g)?.length ?? 0) >= 1 || drifted) {
             stopReason = drifted ? 'drift' : 'repetition';
             controller.abort();
@@ -501,10 +606,7 @@ export class PariApp {
         tokensPerSecond,
         seconds,
         stopReason,
-        promptPrimedMs: undefined,
       };
-      assistant.meta.promptTokens = prompt.promptTokens;
-      void primed;
 
       if (bubble) bubble.innerHTML = renderMarkdown(assistant.content || '_No text was generated._');
 
@@ -525,7 +627,7 @@ export class PariApp {
           : stopReason === 'repetition'
             ? 'Stopped (repetition detected) · '
             : stopReason === 'drift'
-              ? 'Stopped (model started a new prompt) · '
+              ? 'Stopped (model started a new example) · '
               : '';
       this.setStatus(
         `${stopNote}${completionTokens} tokens in ${seconds.toFixed(1)}s · ${tokensPerSecond.toFixed(1)} tok/s · prompt ${prompt.promptTokens}/${ctx}${
@@ -591,11 +693,146 @@ export class PariApp {
     if (!convo) return;
     this.stop();
     convo.messages = [];
-    convo.title = 'New conversation';
+    convo.title = 'New chat';
     await this.store.save(convo);
     this.renderConversation();
     this.renderConvoList();
     require$('#topbar-title').textContent = convo.title;
+  }
+
+  // ------------------------------------------------------------------ projects
+
+  private async createProjectFlow(): Promise<void> {
+    const name = window.prompt('Project name');
+    if (!name) return;
+    const project = await this.store.createProject(name);
+    this.store.activeProject = project.id;
+    const convo = this.store.current();
+    if (convo) await this.store.assignProject(convo.id, project.id);
+    this.renderProjects();
+    this.renderConvoList();
+    this.renderProjectButton();
+    toast(`Project "${project.name}" created`);
+  }
+
+  private openProjectPicker(): void {
+    const convo = this.store.current();
+    if (!convo) return;
+    const modal = el('div', { class: 'modal' });
+    modal.innerHTML = `
+      <div class="modal-head">
+        <h2>Move this chat</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="field">
+        <label for="move-project">Project</label>
+        <select id="move-project">
+          <option value="">No project</option>
+          ${this.store
+            .projectList()
+            .map((p) => `<option value="${p.id}" ${p.id === convo.projectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`)
+            .join('')}
+        </select>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="button" id="move-save">Move chat</button>
+      </div>`;
+    const close = openModal(modal);
+    modal.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+    modal.querySelector('#move-save')?.addEventListener('click', async () => {
+      const value = modal.querySelector<HTMLSelectElement>('#move-project')!.value || null;
+      await this.store.assignProject(convo.id, value);
+      this.renderProjects();
+      this.renderConvoList();
+      this.renderProjectButton();
+      close();
+    });
+  }
+
+  private renderProjectButton(): void {
+    const button = require$('#project-btn');
+    const convo = this.store.current();
+    if (!convo) {
+      button.hidden = true;
+      return;
+    }
+    button.hidden = false;
+    button.textContent = convo.projectId ? this.store.projectName(convo.projectId) : 'Add to project';
+  }
+
+  private renderProjects(): void {
+    const list = require$('#project-list');
+    list.innerHTML = '';
+    const all = el('button', {
+      class: `project-item${this.store.activeProject === null ? ' is-active' : ''}`,
+      type: 'button',
+    });
+    all.innerHTML = `<span>All chats</span><small>${this.store.allConversations().length}</small>`;
+    all.addEventListener('click', () => {
+      this.store.activeProject = null;
+      this.renderProjects();
+      this.renderConvoList();
+    });
+    list.append(all);
+
+    for (const project of this.store.projectList()) {
+      const item = el('div', { class: `project-item${this.store.activeProject === project.id ? ' is-active' : ''}` });
+      const open = el('button', { class: 'project-open', type: 'button' });
+      open.innerHTML = `<span>${escapeHtml(project.name)}</span><small>${this.store.projectCount(project.id)}</small>`;
+      open.addEventListener('click', () => {
+        this.store.activeProject = project.id;
+        this.renderProjects();
+        this.renderConvoList();
+        const first = this.store.list()[0];
+        if (first) this.openConversation(first.id);
+      });
+      const menu = el('button', { class: 'project-menu', type: 'button', 'aria-label': `Rename or delete ${project.name}` }, '…');
+      menu.addEventListener('click', (event) => {
+        event.stopPropagation();
+        this.openProjectMenu(project.id);
+      });
+      item.append(open, menu);
+      list.append(item);
+    }
+    const label = require$('#history-label');
+    label.textContent = this.store.activeProject ? `History in ${this.store.projectName(this.store.activeProject)}` : 'History';
+    require$('#project-btn').hidden = !this.store.current();
+    this.renderProjectButton();
+  }
+
+  private openProjectMenu(projectId: string): void {
+    const current = this.store.projectName(projectId);
+    const modal = el('div', { class: 'modal' });
+    modal.innerHTML = `
+      <div class="modal-head">
+        <h2>${escapeHtml(current)}</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="field">
+        <label for="proj-name">Project name</label>
+        <input id="proj-name" type="text" value="${escapeHtml(current)}" maxlength="40" />
+      </div>
+      <p class="hint">Deleting a project keeps its chats. They move back to All chats.</p>
+      <div class="modal-foot">
+        <button class="btn btn-danger" type="button" id="proj-delete">Delete project</button>
+        <button class="btn btn-primary" type="button" id="proj-save">Save</button>
+      </div>`;
+    const close = openModal(modal);
+    modal.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+    modal.querySelector('#proj-save')?.addEventListener('click', async () => {
+      const name = modal.querySelector<HTMLInputElement>('#proj-name')!.value;
+      await this.store.renameProject(projectId, name);
+      this.renderProjects();
+      this.renderConvoList();
+      close();
+    });
+    modal.querySelector('#proj-delete')?.addEventListener('click', async () => {
+      await this.store.removeProject(projectId);
+      this.renderProjects();
+      this.renderConvoList();
+      close();
+    });
   }
 
   // ------------------------------------------------------------------ rendering: chat
@@ -603,33 +840,51 @@ export class PariApp {
   private showEmptyState(): void {
     const messages = require$('#messages');
     const ready = Boolean(this.engine);
+    const modelLine = this.card
+      ? `${(this.card.parameters / 1e6).toFixed(2)}M parameters, ${this.card.context_window} token context, trained on ${(
+          this.card.training.tokens_seen / 1e6
+        ).toFixed(1)}M tokens.`
+      : 'A small model that runs on your device.';
     messages.innerHTML = `
       <div class="empty-state">
-        <h1>${ready ? 'PARI is loaded. Ask something.' : 'PARI runs in this browser.'}</h1>
+        <h1>${ready ? 'PARI is ready. Ask something.' : 'A language model that runs here.'}</h1>
         <p>
-          A decoder-only Transformer trained from scratch — its own tokenizer, architecture, weights and
-          inference engine. Nothing is sent anywhere: every token is computed on your device.
+          PARI is a decoder-only Transformer trained from scratch, with its own tokenizer and weights. Every token is
+          computed on this device. ${escapeHtml(modelLine)}
         </p>
-        <div class="empty-grid">
-          ${EXAMPLE_PROMPTS.map(
-            (p) => `<button class="prompt-card" type="button" data-prompt="${escapeHtml(p.text)}">
-              ${escapeHtml(p.label)}<small>${escapeHtml(p.text)}</small></button>`,
-          ).join('')}
-        </div>
+        ${
+          ready
+            ? `<div class="empty-grid">
+                ${EXAMPLE_PROMPTS.map(
+                  (p) => `<button class="prompt-card" type="button" data-action="example" data-prompt="${escapeHtml(p.text)}">
+                    <strong>${escapeHtml(p.label)}</strong><small>${escapeHtml(p.text)}</small></button>`,
+                ).join('')}
+              </div>`
+            : `<div class="start-card">
+                <div>
+                  <h2>Train PARI on this device</h2>
+                  <p>
+                    This downloads the model file once, stores it in your browser, and runs a warm up pass so the first
+                    answer is not the slowest one. No account is needed.
+                  </p>
+                </div>
+                <button class="btn btn-primary" type="button" data-action="train">Train PARI</button>
+              </div>
+              <div class="empty-grid">
+                ${EXAMPLE_PROMPTS.map(
+                  (p) => `<button class="prompt-card" type="button" data-action="example" data-prompt="${escapeHtml(p.text)}">
+                    <strong>${escapeHtml(p.label)}</strong><small>${escapeHtml(p.text)}</small></button>`,
+                ).join('')}
+              </div>`
+        }
         <div class="notice">
-          <strong>Honest capability note.</strong>
-          ${
-            this.card
-              ? `This build is ${(this.card.parameters / 1e6).toFixed(2)}M parameters, trained on ${(
-                  this.card.training.tokens_seen / 1e6
-                ).toFixed(2)}M tokens, with a ${this.card.context_window}-token context.`
-              : 'PARI is a small model trained from scratch in a CPU sandbox.'
-          }
-          It writes short texts and answers simple questions; verification against a knowledge passage is shown with
-          each answer that used retrieval. It is not GPT-4-class and does not claim to be.
+          <strong>What to expect.</strong> Short answers, simple explanations, and clear limits. Arithmetic is sent to a
+          calculator tool, and a fact question can use a passage from the local knowledge index or, if you switch it on,
+          a live web search. Larger models write better prose than this one.
         </div>
       </div>`;
-    require$('#topbar-title').textContent = 'New conversation';
+    require$('#topbar-title').textContent = 'New chat';
+    this.renderProjectButton();
   }
 
   private showEmptyStateIfEmpty(): void {
@@ -687,9 +942,9 @@ export class PariApp {
       const card = el('div', { class: 'notice calc-card' });
       const answeredByTool = message.role === 'assistant';
       card.innerHTML = answeredByTool
-        ? `<strong>Calculator answer</strong> · computed locally by the calculator tool, not by the network.<br /><span class="stat-note">PARI's weights were not asked for this one: a model this small predicts digits instead of computing them. Exact arithmetic: <code>${escapeHtml(
+        ? `<strong>Calculator answer</strong> · computed locally by the calculator tool, not by the network.<br /><span class="stat-note">Exact arithmetic: <code>${escapeHtml(
             calculation.expression,
-          )} = ${escapeHtml(calculation.result)}</code></span>`
+          )} = ${escapeHtml(calculation.result)}</code>. A model this small predicts digits instead of computing them.</span>`
         : `<strong>Calculator</strong> · computed locally: <code>${escapeHtml(
             calculation.expression,
           )} = ${escapeHtml(calculation.result)}</code><br /><span class="stat-note">Exact arithmetic from the calculator tool, not a neural prediction.</span>`;
@@ -705,7 +960,13 @@ export class PariApp {
       const sources = message.meta?.retrieved ?? [];
       if (sources.length) {
         const strip = el('div', { class: 'kb-strip' });
-        strip.append(el('span', { class: 'badge', text: `Knowledge: ${sources.length} passage${sources.length > 1 ? 's' : ''}` }));
+        const web = sources.filter((s) => s.via === 'web').length;
+        strip.append(
+          el('span', {
+            class: 'badge',
+            text: web ? `Sources: ${web} web, ${sources.length - web} local` : `Knowledge: ${sources.length} passage${sources.length > 1 ? 's' : ''}`,
+          }),
+        );
         sources.forEach((source, index) => {
           const chip = el(
             'button',
@@ -716,17 +977,16 @@ export class PariApp {
         });
         node.append(strip);
 
-        // Show the strongest retrieved passage verbatim. A 1.3M model cannot
-        // restate encyclopaedic facts reliably, so the evidence itself is shown
-        // and explicitly labelled as retrieved rather than generated.
+        // Show the strongest retrieved passage verbatim, so the evidence for a
+        // factual answer is visible and labelled as retrieved rather than learned.
         const top = sources[0];
         if (top.snippet) {
           const evidence = el('div', { class: 'notice' });
-          evidence.innerHTML = `<strong>Retrieved excerpt</strong> · ${escapeHtml(top.title)}${
+          evidence.innerHTML = `<strong>${top.via === 'web' ? 'Web result' : 'Retrieved excerpt'}</strong> · ${escapeHtml(top.title)}${
             top.url
-              ? ` · <a href="${escapeHtml(top.url)}" target="_blank" rel="noopener noreferrer">source ↗</a>`
+              ? ` · <a href="${escapeHtml(top.url)}" target="_blank" rel="noopener noreferrer">open source</a>`
               : ''
-          }<br />${escapeHtml(top.snippet)}<br /><span class="stat-note">Retrieved text, not neural output. PARI's own answer is above.</span>`;
+          }<br />${escapeHtml(top.snippet)}<br /><span class="stat-note">Passage text, not neural output. PARI's own answer is above.</span>`;
           node.append(evidence);
         }
       }
@@ -776,13 +1036,13 @@ export class PariApp {
         <dt>Source</dt><dd>${escapeHtml(source.source)}</dd>
         <dt>Licence</dt><dd>${escapeHtml(source.license ?? 'unknown')}</dd>
         ${source.url ? `<dt>Link</dt><dd><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.url)}</a></dd>` : ''}
-        ${source.score ? `<dt>Retrieval score</dt><dd>${source.score.toFixed(2)} (BM25 + coverage)</dd>` : ''}
+        ${source.score ? `<dt>Retrieval score</dt><dd>${source.score.toFixed(2)}</dd>` : ''}
       </dl>
       <p class="notice">This passage was retrieved and supplied to PARI as prompt context. It was not used to train the model.</p>`;
     const head = el(
       'div',
       { class: 'modal-head' },
-      el('h2', { text: 'Retrieved passage' }),
+      el('h2', { text: 'Source' }),
       el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close' }, '✕'),
     );
     modal.append(head, body);
@@ -817,7 +1077,7 @@ export class PariApp {
     } else {
       const convo = this.store.current();
       if (convo) require$('#topbar-title').textContent = convo.title;
-      else require$('#topbar-title').textContent = 'New conversation';
+      else require$('#topbar-title').textContent = 'New chat';
     }
   }
 
@@ -863,11 +1123,11 @@ export class PariApp {
     const container = require$('#view-encoding');
     container.innerHTML = `
       <div class="page">
-        <h1>PARI encoding — experimental</h1>
+        <h1>PARI encoding, experimental</h1>
         <p class="lede">
-          The original PARI idea mapped letters to numbers (A=1 … Z=26). This view keeps that idea as an analysis
-          tool. It is <strong>not</strong> how the model works: the neural network uses a byte-level BPE tokenizer
-          and learned embeddings, shown in the Model view.
+          The original PARI idea mapped letters to numbers (A=1 to Z=26). This view keeps that idea as an analysis
+          tool. It is <strong>not</strong> how the model works: the network uses a byte-level BPE tokenizer and learned
+          embeddings, shown in the Model view.
         </p>
         <div class="panel">
           <div class="field">
@@ -879,7 +1139,7 @@ export class PariApp {
         <div class="panel">
           <h2 style="margin-top:0">Decode</h2>
           <div class="field">
-            <label for="enc-numbers">Numbers (1–26, space separated)</label>
+            <label for="enc-numbers">Numbers (1 to 26, space separated)</label>
             <input id="enc-numbers" type="text" value="16 1 18 9" />
           </div>
           <div id="enc-decoded" class="notice"></div>
@@ -896,7 +1156,7 @@ export class PariApp {
       output.innerHTML = `
         <dl class="kv">
           <dt>Letter values</dt><dd style="font-family:var(--mono);font-size:12px">${escapeHtml(
-            formatEncoding(result, 80) || '—',
+            formatEncoding(result, 80) || 'empty',
           )}</dd>
           <dt>Letters encoded</dt><dd>${result.letters.length}</dd>
           <dt>Sum of values</dt><dd>${result.sum}</dd>
@@ -904,7 +1164,7 @@ export class PariApp {
           <dt>Word values</dt><dd>${result.wordValues
             .slice(0, 12)
             .map((w) => `${escapeHtml(w.word)}=${w.value}`)
-            .join(', ') || '—'}</dd>
+            .join(', ') || 'empty'}</dd>
         </dl>`;
     };
     const updateDecode = () => {
@@ -933,6 +1193,7 @@ export class PariApp {
         await saveSetting('settings', next);
         this.applyTheme();
         this.renderKnowledgeToggle();
+        this.renderWebToggle();
         toast('Settings saved');
         if (next.modelId !== this.currentModel?.id) {
           this.currentModel = this.models.find((m) => m.id === next.modelId) ?? this.currentModel;
@@ -945,7 +1206,7 @@ export class PariApp {
         await this.store.clearAll();
         this.renderConvoList();
         this.showEmptyState();
-        toast('Conversation history cleared');
+        toast('Chat history cleared');
       },
     });
   }
@@ -953,9 +1214,9 @@ export class PariApp {
   private applyTheme(): void {
     const theme =
       this.settings.theme === 'system'
-        ? window.matchMedia('(prefers-color-scheme: light)').matches
-          ? 'light'
-          : 'dark'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light'
         : this.settings.theme;
     document.documentElement.dataset.theme = theme;
   }
@@ -971,34 +1232,84 @@ export class PariApp {
     require$('#knowledge-toggle').setAttribute('aria-pressed', String(this.settings.useKnowledge));
   }
 
+  private renderWebToggle(): void {
+    require$('#web-toggle').setAttribute('aria-pressed', String(this.settings.webSearch));
+  }
+
   private renderConvoList(): void {
     const list = require$('#convo-list');
     list.innerHTML = '';
-    const conversations = this.store.list();
+    const conversations = this.historyQuery ? this.store.search(this.historyQuery) : this.store.list();
     if (!conversations.length) {
-      list.append(el('div', { class: 'convo-label', text: 'No conversations yet' }));
+      list.append(
+        el('div', { class: 'convo-empty', text: this.historyQuery ? 'No chat matches that search' : 'No chats yet' }),
+      );
       return;
     }
     for (const convo of conversations) {
       const item = el('div', { class: 'convo-item' + (convo.id === this.store.currentId ? ' is-active' : '') });
       item.append(
-        el('button', { class: 'convo-open', type: 'button', title: convo.title }, convo.title),
-        el(
-          'button',
-          { class: 'convo-del', type: 'button', 'aria-label': `Delete ${convo.title}` },
-          '✕',
-        ),
+        el('button', { class: 'convo-open', type: 'button', title: convo.title, text: convo.title }),
+        el('button', { class: 'convo-menu', type: 'button', 'aria-label': `Chat options for ${convo.title}` }, '…'),
       );
       item.querySelector('.convo-open')?.addEventListener('click', () => this.openConversation(convo.id));
-      item.querySelector('.convo-del')?.addEventListener('click', async (event) => {
+      item.querySelector('.convo-menu')?.addEventListener('click', (event) => {
         event.stopPropagation();
-        await this.store.remove(convo.id);
-        if (!this.store.currentId) this.showEmptyState();
-        this.renderConvoList();
-        this.renderConversation();
+        this.openChatMenu(convo.id);
       });
       list.append(item);
     }
+  }
+
+  private openChatMenu(id: string): void {
+    const convo = this.store.get(id);
+    if (!convo) return;
+    const modal = el('div', { class: 'modal' });
+    modal.innerHTML = `
+      <div class="modal-head">
+        <h2>Chat</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="field">
+        <label for="chat-title">Title</label>
+        <input id="chat-title" type="text" maxlength="80" value="${escapeHtml(convo.title)}" />
+      </div>
+      <div class="field">
+        <label for="chat-project">Project</label>
+        <select id="chat-project">
+          <option value="">No project</option>
+          ${this.store
+            .projectList()
+            .map((p) => `<option value="${p.id}" ${p.id === convo.projectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`)
+            .join('')}
+        </select>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-danger" type="button" id="chat-delete">Delete chat</button>
+        <button class="btn btn-primary" type="button" id="chat-save">Save</button>
+      </div>`;
+    const close = openModal(modal);
+    modal.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+    modal.querySelector('#chat-save')?.addEventListener('click', async () => {
+      await this.store.rename(id, modal.querySelector<HTMLInputElement>('#chat-title')!.value);
+      const projectId = modal.querySelector<HTMLSelectElement>('#chat-project')!.value || null;
+      await this.store.assignProject(id, projectId);
+      this.renderConvoList();
+      this.renderProjects();
+      if (this.store.currentId === id) {
+        const current = this.store.current();
+        if (current) require$('#topbar-title').textContent = current.title;
+        this.renderProjectButton();
+      }
+      close();
+    });
+    modal.querySelector('#chat-delete')?.addEventListener('click', async () => {
+      await this.store.remove(id);
+      this.renderConvoList();
+      this.renderProjects();
+      if (!this.store.currentId) this.showEmptyState();
+      close();
+    });
   }
 
   private setEngineChip(state: 'idle' | 'busy' | 'ready' | 'error', text: string): void {

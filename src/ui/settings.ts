@@ -5,6 +5,7 @@ import { el, escapeHtml, openModal, toast } from './dom';
 
 export interface Settings {
   theme: 'dark' | 'light' | 'system';
+  webSearch: boolean;
   temperature: number;
   topK: number;
   topP: number;
@@ -17,7 +18,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'dark',
+  theme: 'light',
+  webSearch: false,
   temperature: 0.8,
   topK: 40,
   topP: 0.92,
@@ -25,7 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   maxTokens: 96,
   knowledgeTopN: 3,
   useKnowledge: true,
-  autoLoadModel: true,
+  autoLoadModel: false,
   modelId: '',
 };
 
@@ -77,8 +79,10 @@ export function openSettings(props: SettingsProps): void {
       </div>
     </div>
 
-    <h2 style="font-size:13px;color:var(--muted)">Knowledge</h2>
-    <label class="checkbox"><input id="set-kb" type="checkbox" ${s.useKnowledge ? 'checked' : ''} /> Retrieve knowledge passages for answers</label>
+    <h2 style="font-size:13px;color:var(--muted)">Knowledge and search</h2>
+    <label class="checkbox"><input id="set-kb" type="checkbox" ${s.useKnowledge ? 'checked' : ''} /> Retrieve passages from the local knowledge index</label>
+    <label class="checkbox" style="margin-top:6px"><input id="set-web" type="checkbox" ${s.webSearch ? 'checked' : ''} /> Use live web search (Wikipedia) for fact questions</label>
+    <p class="hint">Web search sends the search words to Wikipedia and reads the article opening. It is off by default.</p>
     <div class="row" style="margin-top:10px">
       <div class="field">
         <label for="set-kbn">Passages per question</label>
@@ -156,6 +160,7 @@ export function openSettings(props: SettingsProps): void {
       maxTokens: Math.round(clamp(parseFloat(max.value), 8, 160, 96)),
       knowledgeTopN: Math.round(clamp(parseFloat(modal.querySelector<HTMLInputElement>('#set-kbn')!.value), 1, 5, 3)),
       useKnowledge: modal.querySelector<HTMLInputElement>('#set-kb')!.checked,
+      webSearch: modal.querySelector<HTMLInputElement>('#set-web')!.checked,
       autoLoadModel: modal.querySelector<HTMLInputElement>('#set-auto')!.checked,
       modelId: modal.querySelector<HTMLSelectElement>('#set-model')!.value,
     };

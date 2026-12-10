@@ -1,0 +1,193 @@
+{
+  "name": "v3",
+  "generated_at": "2026-12-10T08:24:14.029131+00:00",
+  "checkpoint": "training/checkpoints/pari-base-v3/best.pt",
+  "checkpoint_step": 2400,
+  "tokens_seen": 9830400,
+  "parameters": 8691840,
+  "tokenizer": "training/data/v3/tokenizer/tokenizer.raw.json",
+  "decoding": {
+    "strategy": "greedy (temperature 0, no top-k, no top-p)",
+    "max_new_tokens": 56,
+    "prompt_format": "### Instruction: / ### Response:"
+  },
+  "validation": {
+    "shard": "training/data/v3/tokens/val.bin",
+    "loss": 3.2749,
+    "perplexity": 26.44,
+    "per_family": {
+      "alpaca": {
+        "docs": 40,
+        "loss": 10.5078,
+        "perplexity": 36601.22
+      },
+      "arithmetic-drills": {
+        "docs": 40,
+        "loss": 4.7477,
+        "perplexity": 115.32
+      },
+      "dolly-15k": {
+        "docs": 40,
+        "loss": 6.9267,
+        "perplexity": 1019.16
+      },
+      "gsm8k": {
+        "docs": 40,
+        "loss": 6.4738,
+        "perplexity": 647.94
+      },
+      "pari-curated": {
+        "docs": 1,
+        "loss": 10.0579,
+        "perplexity": 23340.23
+      },
+      "squad": {
+        "docs": 40,
+        "loss": 5.3961,
+        "perplexity": 220.55
+      },
+      "tinystories": {
+        "docs": 40,
+        "loss": 4.9605,
+        "perplexity": 142.67
+      },
+      "wikipedia-simple": {
+        "docs": 40,
+        "loss": 4.8145,
+        "perplexity": 123.28
+      }
+    }
+  },
+  "probes": [
+    {
+      "id": "capital-france",
+      "family": "knowledge",
+      "prompt": "### Instruction:\nWhat is the capital of France?\n### Response:\n",
+      "output": "The capital of the United States is the capital of the United States.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "sky-blue",
+      "family": "knowledge",
+      "prompt": "### Instruction:\nWhy is the sky blue?\n### Response:\n",
+      "output": "The sun was a little girl named Lily. She was very happy and excited. She was very happy and had a big smile.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "water-freezes",
+      "family": "knowledge",
+      "prompt": "### Instruction:\nAt what temperature does water freeze?\n### Response:\n",
+      "output": "The temperature is a temperature of 1.5% of the temperature is 1.5%.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "greeting",
+      "family": "conversation",
+      "prompt": "### Instruction:\nHello, how are you?\n### Response:\n",
+      "output": "Apple is a type of fuelsh, which is a type of fuelsh fuels, and a type of fuelsh. It is a type of fuelsh, which is used to make a fuelsh and a",
+      "matched": [
+        "hi"
+      ],
+      "passed": true,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "identity",
+      "family": "conversation",
+      "prompt": "### Instruction:\nWho are you?\n### Response:\n",
+      "output": "The following are the most important part of the world is the most important part of the world.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "thanks",
+      "family": "conversation",
+      "prompt": "### Instruction:\nThank you for your help.\n### Response:\n",
+      "output": "Apple is a good day.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "math-word-problem",
+      "family": "math",
+      "prompt": "### Instruction:\nA shop has 12 apples and sells 5. How many are left?\n### Response:\n",
+      "output": "The total number of apples in the shopping is 6+4 = <<6+4=6>>6\nThe total number of apples in the shopping is 6+6 = <<6+6=6>>6\nThe total number of apples is 6+6 =",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "math-percent",
+      "family": "math",
+      "prompt": "### Instruction:\nWhat is 15 percent of 80?\n### Response:\n",
+      "output": "The total number of people in the United States is 40,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "math-multiply",
+      "family": "math",
+      "prompt": "### Instruction:\nWhat is 47 times 12?\n### Response:\n",
+      "output": "The average temperature is 4.5% of the average temperature in the average temperature. The average temperature is 4.5%. The average temperature is 4.5%. The average temperature is 4.5%. The average temperature is 4.5%.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "story-start",
+      "family": "narrative",
+      "prompt": "### Instruction:\nWrite a short story about a small robot.\n### Response:\n",
+      "output": "The little girl was very happy.",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "definition",
+      "family": "explanation",
+      "prompt": "### Instruction:\nWhat is a neural network?\n### Response:\n",
+      "output": "A computer system is a computer system that is a computer system that is a computer system that is a computer system. It is a computer system that is a computer system that is a computer system that is a computer system. It is a computer system that is a computer system that is",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    },
+    {
+      "id": "instruction-list",
+      "family": "explanation",
+      "prompt": "### Instruction:\nGive me three tips for better sleep.\n### Response:\n",
+      "output": "1. Automous: Automous\n2. Automous: Automous\n3. Automous: Automous\n4. Automous: Automous\n5. Automous\n5",
+      "matched": [],
+      "passed": false,
+      "drift": false,
+      "repetition": false
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "total": 12,
+    "probe_pass_rate": 0.0833,
+    "perplexity": 26.44,
+    "score": 0.377
+  },
+  "note": "Score = 0.5 * perplexity term + 0.5 * probe pass rate. The probe set and the formula are fixed in training/score.py; outputs are stored verbatim."
+}

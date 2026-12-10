@@ -1,0 +1,38 @@
+{
+  "model": {
+    "name": "pari-chat",
+    "version": "v3",
+    "vocab_size": 4096,
+    "d_model": 320,
+    "n_layers": 6,
+    "n_heads": 8,
+    "d_ff": 1280,
+    "max_seq_len": 256,
+    "rope_theta": 10000.0,
+    "norm_eps": 1e-05,
+    "tie_embeddings": true
+  },
+  "data": {
+    "train_bin": "training/data/v3-chat/tokens/train.bin",
+    "val_bin": "training/data/v3-chat/tokens/val.bin",
+    "meta": "training/data/v3-chat/tokens/meta.json"
+  },
+  "training": {
+    "batch_size": 16,
+    "grad_accum_steps": 1,
+    "max_steps": 450,
+    "warmup_steps": 25,
+    "learning_rate": 0.00025,
+    "min_lr_ratio": 0.1,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 75,
+    "eval_batches": 10,
+    "checkpoint_interval": 50,
+    "log_interval": 25,
+    "seed": 20261211,
+    "overfit_patience": 10
+  }
+}
